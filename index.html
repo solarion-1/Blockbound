@@ -1,0 +1,1842 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockbound Webport v1.4.0</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial,sans-serif;user-select:none}#boot{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at center,#243d35 0%,#0a1115 75%);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;transition:opacity .45s}#boot.done{opacity:0;pointer-events:none}#bootLogo{font-size:clamp(38px,9vw,76px);font-weight:1000;letter-spacing:4px;color:#9be1a4;text-shadow:0 5px 28px #3b9e5b66}#bootSub{font-size:11px;letter-spacing:5px;color:#c0d7c4;margin:10px 0 34px}#bootTrack{width:min(360px,72vw);height:10px;background:#17251e;border:1px solid #7f9d85;border-radius:20px;overflow:hidden}#bootFill{height:100%;width:0;background:linear-gradient(90deg,#5bba75,#c6e9a0);transition:width .2s}#bootStatus{margin-top:12px;color:#a9c6ad;font-size:11px;letter-spacing:1px}#menuTools{display:flex;justify-content:center;gap:8px;margin-top:15px;flex-wrap:wrap}#menuTools button{background:#354b40;color:#e5f2e7;font-size:10px;padding:8px 11px}
+canvas{display:block}
+button{border:0;border-radius:7px;padding:11px 16px;background:#65b875;color:#102016;font-weight:bold;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+#screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:15px;background:#101b22eF}
+#screen.hidden{display:none!important}
+.panel{width:min(460px,100%);padding:28px 22px;border:1px solid #ffffff30;border-radius:16px;background:#111b20;text-align:center;container-type:inline-size}
+.logo{font-size:clamp(24px,12cqw,50px);font-weight:900;color:#83d68c;white-space:nowrap;letter-spacing:0}
+.subtitle{color:#a9c6ad;letter-spacing:3px;font-size:11px;margin:10px 0 25px}
+.modeButtons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modeButtons button{width:100%}
+#creativeButton{background:#547cbd;color:white}
+#instructions{color:#b9c6bd;font-size:12px;line-height:1.9;margin-top:22px}
+#version{color:#789182;font-size:11px;margin-top:20px}
+#hud{display:none;position:fixed;inset:0;pointer-events:none}
+#crosshair{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 1px 3px black}
+#crosshair:before{left:6px;width:2px;height:14px}
+#crosshair:after{top:6px;width:14px;height:2px}
+#topinfo{position:absolute;top:12px;left:14px;font-size:11px;line-height:1.7;text-shadow:0 2px 4px black}
+#help{position:absolute;right:14px;top:12px;text-align:right;font-size:10px;line-height:1.7;text-shadow:0 2px 4px black}
+#status{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(220px,35vw);text-align:center}
+.barLabel{font-size:9px;text-shadow:0 2px 3px black;margin:2px}
+.bar{height:12px;border:1px solid #ffffffa0;background:#222;border-radius:5px;overflow:hidden;margin-bottom:4px}
+.barFill{height:100%;width:100%}
+#healthFill{background:#dc4242}
+#hungerFill{background:#d99a3e}
+#hotbar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:5px;background:#101820df;border:2px solid #ffffff55;border-radius:8px;max-width:calc(100vw - 10px)}
+.slot{position:relative;width:clamp(30px,5.8vw,46px);height:clamp(38px,7vw,48px);display:flex;align-items:center;justify-content:center;background:#26332e;border:2px solid #ffffff35;border-radius:5px;font-size:22px}
+.slot.active{border:3px solid white;background:#536c55}
+.slot small{position:absolute;top:1px;left:3px;font-size:9px}
+.slot .count{position:absolute;right:3px;bottom:1px;font-size:10px;text-shadow:1px 1px 2px black}
+.slot i{position:absolute;left:3px;bottom:1px;font-size:8px;font-style:normal;color:#f0d58b;text-shadow:1px 1px 2px black}
+#selectedInfo{position:absolute;bottom:77px;left:50%;transform:translateX(-50%);padding:5px 12px;background:#101820c9;border-radius:5px;font-size:11px;white-space:nowrap}
+#message{position:absolute;top:22%;left:50%;transform:translateX(-50%);padding:9px 14px;background:#101820e8;border-radius:7px;font-size:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#message.visible{opacity:1}
+
+/* Inventory */
+#inventoryScreen{display:none;position:fixed;inset:0;z-index:15;align-items:center;justify-content:center;padding:14px;background:#050b10c9}
+#inventoryScreen.open{display:flex}
+ .inventoryPanel{width:min(960px,100%);max-height:90vh;overflow:auto;padding:20px;background:#18251f;border:2px solid #8aa18d;border-radius:12px;box-shadow:0 15px 60px #000b}
+.inventoryHeader{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inventoryHeader h2{margin:0;color:#9be1a4}
+#inventoryGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:12px 0 18px}
+.inventoryHotbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;margin:10px 0 18px;padding:7px;background:#101a16;border:1px solid #657969;border-radius:7px}
+.inventoryItem,.inventorySlot{position:relative;min-width:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#293b32;border:2px solid #526657;border-radius:4px;font-size:21px;cursor:grab;touch-action:none}
+.inventoryItem:active,.inventorySlot:active{cursor:grabbing}
+.inventoryItem span,.inventorySlot span{font-size:9px;color:#d4e5d6;text-align:center;line-height:1.1;max-width:100%;overflow-wrap:anywhere}
+.inventoryItem strong,.inventorySlot strong{position:absolute;right:3px;bottom:2px;font-size:11px;text-shadow:1px 1px 2px black}
+.inventoryItem .durability,.inventorySlot .durability{font-size:8px;color:#f0d58b;text-align:center;line-height:1.1}
+.inventoryItem.toolItem,.inventorySlot.toolItem{gap:2px;padding:4px 2px}
+.inventoryItem.toolItem span,.inventorySlot.toolItem span{order:0;font-size:9px;font-weight:bold;color:#e3eee4;min-height:19px;display:flex;align-items:center;justify-content:center}
+.inventoryItem.toolItem .itemIcon,.inventorySlot.toolItem .itemIcon{order:1;font-size:23px;line-height:1.1}
+.inventoryItem.toolItem .durability,.inventorySlot.toolItem .durability{order:2;position:static;font-size:8px;color:#f0d58b}
+.inventoryItem.toolItem strong,.inventorySlot.toolItem strong{top:3px;bottom:auto}
+.inventoryItem .itemIcon,.inventorySlot .itemIcon{line-height:1.1}
+.inventoryItem.dragging,.inventorySlot.dragging{opacity:.35}
+.inventoryItem.dropTarget,.inventorySlot.dropTarget{outline:2px solid #e6d47b;outline-offset:1px}
+.inventorySlot.selected{border:2px solid #f5e6a1;background:#526b51}
+.inventorySlot small{position:absolute;top:2px;left:3px;font-size:9px;color:#c8d7c8}
+.inventoryItem span{font-size:10px;color:#d4e5d6;text-align:center}
+.inventoryItem strong{font-size:12px}
+.sectionTitle{margin:17px 0 8px;color:#a9c6ad;font-size:13px}
+.craftGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.craftingLayout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,.85fr);gap:14px}
+.craftGridSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:8px;background:#101a16;border:1px solid #657969;border-radius:7px;max-width:560px}
+.craftGridSlots.level2{grid-template-columns:repeat(3,minmax(0,1fr))}.craftGridSlots.level3{grid-template-columns:repeat(4,minmax(0,1fr))}.craftGridSlots.level4{grid-template-columns:repeat(9,minmax(0,1fr))}
+.craftCell{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;background:#293b32;border:1px solid #526657;border-radius:3px;font-size:clamp(12px,2vw,22px);cursor:pointer;position:relative}
+.craftCell small{font-size:8px;color:#e2e9df}
+.craftResultRow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.craftResult{width:58px;height:58px;display:flex;align-items:center;justify-content:center;background:#3b493b;border:2px solid #b9bd83;border-radius:6px;font-size:26px}
+#craftTakeButton:disabled{opacity:.4;cursor:not-allowed}
+.secondaryButton{background:#53645a;color:white}
+.recipeBook{max-height:230px;overflow:auto;padding:8px;background:#101a16;border:1px solid #657969;border-radius:7px;font-size:11px;line-height:1.6}
+.recipeEntry{padding:5px;border-bottom:1px solid #ffffff18}
+.recipeEntry.locked{opacity:.4}
+.trialPanel{margin-top:10px;padding:10px;background:#342d20;border:1px solid #b69a55;border-radius:7px;font-size:11px;line-height:1.5}
+.trialPanel p{margin:6px 0}
+.trialPanel button{margin-top:7px;background:#c49a43;color:#241b08}
+@media(max-width:620px){.craftingLayout{grid-template-columns:1fr}.craftGridSlots.level2{grid-template-columns:repeat(3,minmax(0,1fr))}.craftGridSlots.level3{grid-template-columns:repeat(4,minmax(0,1fr))}.craftGridSlots.level4{grid-template-columns:repeat(9,minmax(0,1fr))}.craftCell{font-size:12px}.craftGridSlots.level4 .craftCell{font-size:10px}.craftGridSlots.level4 .craftCell small{display:none}}
+.craftButton{background:#547cbd;color:white;text-align:left;font-size:11px;line-height:1.5}
+.craftButton:disabled{opacity:.4;cursor:not-allowed}
+.inventoryHint{font-size:11px;color:#aebdb2;margin-top:13px}
+@media(max-width:480px){
+ #help{font-size:8px}
+ #topinfo{font-size:9px}
+ .inventoryPanel{padding:12px}
+ #inventoryGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .inventoryHotbar{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .inventoryItem,.inventorySlot{min-height:52px;font-size:17px}
+}
+</style>
+</head>
+
+<body>
+<div id="boot" aria-label="Loading Blockbound"><div id="bootLogo">BLOCKBOUND</div><div id="bootSub">A VOXEL WORLD AWAITS</div><div id="bootTrack"><div id="bootFill"></div></div><div id="bootStatus">INITIALIZING GAME ENGINE…</div></div>
+<script>(()=>{const fill=document.getElementById('bootFill'),status=document.getElementById('bootStatus');let n=4;const timer=setInterval(()=>{n=Math.min(n+(n<35?7:n<70?3:1),92);fill.style.width=n+'%';status.textContent=n<35?'INITIALIZING GAME ENGINE…':n<70?'BUILDING THE WORLD…':'PREPARING YOUR ADVENTURE…';},180);window.addEventListener('blockbound-ready',()=>{clearInterval(timer);fill.style.width='100%';status.textContent='READY';setTimeout(()=>{const b=document.getElementById('boot');b.classList.add('done');setTimeout(()=>b.remove(),500)},300)});window.addEventListener('error',e=>{if(e.message){status.textContent='LOAD ERROR — CHECK YOUR INTERNET CONNECTION';status.style.color='#ff9b8e';}});})();</script>
+<div id="screen">
+ <div class="panel">
+  <div class="logo">BLOCKBOUND</div>
+  <div class="subtitle">EXPLORE • BUILD • SURVIVE</div>
+  <h2 id="menuTitle">Choose your adventure</h2>
+  <button id="continueButton" style="display:none;width:100%;margin-bottom:10px;background:#d5b86b;color:#241b08">CONTINUE SAVED WORLD</button>
+  <button id="deleteSaveButton" style="display:none;width:100%;margin-bottom:10px;background:#9b4545;color:white">DELETE SAVED WORLD</button>
+   <div class="modeButtons" id="modeButtons">
+   <button id="survivalButton">SURVIVAL</button>
+   <button id="creativeButton">CREATIVE</button>
+  </div>
+  <div id="pauseButtons" style="display:none">
+   <button id="resumeButton">RESUME GAME</button><br><br>
+   <button id="backButton" style="background:#547cbd;color:white">BACK TO MODE SELECT</button>
+  </div>
+  <div id="instructions">
+   Explore villages and ruins<br>
+    WASD — Move<br>
+   Mouse — Look around<br>
+   SPACE — Jump<br>
+   LEFT CLICK — Mine / Attack<br>
+   RIGHT CLICK — Place blocks<br>
+   E — Inventory & crafting book<br>
+    Chests — Left-click to loot<br>
+   1–9 — Select hotbar slot<br>
+   ESC — Pause
+  </div>
+  <div id="menuTools"><button id="fullscreenButton">FULLSCREEN</button><button id="qualityButton">QUALITY: AUTO</button></div>
+  <div id="version">BLOCKBOUND WEBPORT v1.4.0</div>
+ </div>
+</div>
+
+<div id="hud">
+ <div id="crosshair"></div>
+ <div id="topinfo">
+  BLOCKBOUND WEBPORT v1.4.0<br>
+  <span id="coordinates"></span><br>
+  <span id="biomeLabel"></span><br>
+  <span id="modeLabel"></span>
+ </div>
+ <div id="status">
+  <div class="barLabel">HEALTH</div>
+  <div class="bar"><div class="barFill" id="healthFill"></div></div>
+  <div class="barLabel">HUNGER</div>
+  <div class="bar"><div class="barFill" id="hungerFill"></div></div>
+ </div>
+ <div id="help">
+  WASD: Move<br>SPACE: Jump<br>
+  LEFT CLICK: Mine / Attack<br>
+  RIGHT CLICK: Place<br>E: Inventory<br>ESC: Pause
+ </div>
+ <div id="message"></div>
+ <div id="selectedInfo"></div>
+ <div id="hotbar"></div>
+</div>
+
+<div id="inventoryScreen">
+ <div class="inventoryPanel">
+  <div class="inventoryHeader">
+   <h2>INVENTORY</h2>
+   <button id="closeInventory">CLOSE (E)</button>
+  </div>
+  <div class="sectionTitle">HOTBAR — DRAG ITEMS TO ARRANGE YOUR SLOTS</div>
+  <div id="inventoryHotbar" class="inventoryHotbar"></div>
+  <div class="sectionTitle">INVENTORY — DRAG TO REORDER OR TO THE HOTBAR</div>
+  <div id="inventoryGrid"></div>
+  <div class="sectionTitle">CRAFTING BOOK</div>
+  <div id="bookStatus" class="inventoryHint"></div>
+  <div class="craftingLayout">
+   <div>
+    <div class="sectionTitle" id="craftGridTitle">CRAFTING GRID — 2 × 2</div>
+    <div id="craftGrid" class="craftGridSlots"></div>
+    <div class="craftResultRow"><div><b>RESULT</b><div id="craftResult" class="craftResult">?</div></div><button id="craftTakeButton" disabled>CRAFT</button><button id="craftClearButton" class="secondaryButton">CLEAR GRID</button></div>
+    <div class="inventoryHint">Click an item in your inventory to add one to the grid. Right-click a grid slot to return its item. Craft when the matching result appears. Book upgrades replace the old book and expand the grid.</div>
+   </div>
+   <div>
+    <div class="sectionTitle">RECIPE BOOK — DISCOVER RECIPES BY MINING</div>
+    <div class="recipeBook" id="mobRoster" style="margin-bottom:10px;max-height:150px"><b>CREATURE FIELD GUIDE</b></div>
+    <div id="recipeBook" class="recipeBook"></div>
+    <div id="trialPanel" class="trialPanel">
+     <b>THE FIRST TRIAL</b>
+     <p>Each trial is a separate dimension. Trial I is bare-handed; later trials introduce tougher enemy combinations and bosses.</p>
+     <div id="trialProgress">Trial not started.</div>
+     <button id="trialButton">BEGIN TRIAL</button>
+    </div>
+   </div>
+  </div>
+  <div class="inventoryHint">Book I starts at 2 × 2. Book II expands to 3 × 3, Book III to 4 × 4, and Book IV to 9 × 9. Each new book replaces the previous book and unlocks more recipes and items. Four separate trial dimensions unlock the upgrades.</div>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+
+// ============================================
+// BLOCKBOUND v1.3.0
+// ============================================
+
+const qualityParams=new URLSearchParams(location.search);
+let quality=qualityParams.get('res')||'auto';
+if(!['auto','low','med','high'].includes(quality))quality='auto';
+const deviceMemory=navigator.deviceMemory||4;
+const effectiveQuality=quality==='auto'?(deviceMemory<=4?'low':'high'):quality;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91c9ef);
+scene.fog = new THREE.Fog(0x91c9ef,35,95);
+
+const camera = new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);
+const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,effectiveQuality==='low'?.85:effectiveQuality==='med'?1:1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const hemisphere = new THREE.HemisphereLight(0xd8efff,0x657044,1.8);
+scene.add(hemisphere);
+const sunlight = new THREE.DirectionalLight(0xfff0d0,2.2);
+sunlight.position.set(-20,35,15);
+scene.add(sunlight);
+
+// --------------------------------------------
+// BLOCK DEFINITIONS
+// --------------------------------------------
+
+const blockTypes = {
+ grass:{name:"Grass",emoji:"🟩",color:0x62a84b},
+ dirt:{name:"Dirt",emoji:"🟫",color:0x805333},
+ stone:{name:"Stone",emoji:"⬜",color:0x858b8c},
+ wood:{name:"Wood",emoji:"🪵",color:0x80502c},
+ leaves:{name:"Leaves",emoji:"🍃",color:0x367c40},
+ sand:{name:"Sand",emoji:"🟨",color:0xd6bd78},
+ snow:{name:"Snow",emoji:"❄️",color:0xe5f1f4},
+  chest:{name:"Chest",emoji:"📦",color:0x9a642e},
+ coalOre:{name:"Coal Ore",emoji:"⚫",color:0x34383c},
+ ironOre:{name:"Iron Ore",emoji:"🟠",color:0xb58d70},
+ goldOre:{name:"Gold Ore",emoji:"🟡",color:0xe6b936},
+ diamondOre:{name:"Diamond Ore",emoji:"💎",color:0x43d5d0},
+ planks:{name:"Planks",emoji:"🪚",color:0xb68148},
+ stoneBricks:{name:"Stone Bricks",emoji:"🧱",color:0x707b80}
+};
+
+// Tools and weapons are inventory items, not placeable blocks.
+const itemTypes={
+ craftBook1:{name:"Crafting Book I",emoji:"📘"},craftBook2:{name:"Crafting Book II",emoji:"📗"},craftBook3:{name:"Crafting Book III",emoji:"📙"},craftBook4:{name:"Crafting Book IV",emoji:"📕"},
+ leather:{name:"Leather",emoji:"🟫"},feather:{name:"Feather",emoji:"🪶"},string:{name:"String",emoji:"🧵"},bone:{name:"Bone",emoji:"🦴"},slimeball:{name:"Slimeball",emoji:"🟢"},emerald:{name:"Emerald",emoji:"💚"},arrows:{name:"Arrows",emoji:"➶"},gunpowder:{name:"Gunpowder",emoji:"💥"},honey:{name:"Honey",emoji:"🍯"},wool:{name:"Wool",emoji:"🧶"},copper:{name:"Copper",emoji:"🟠"},prismarine:{name:"Prismarine",emoji:"🔷"},enderPearl:{name:"Ender Pearl",emoji:"🟣"},ancientCore:{name:"Ancient Core",emoji:"💠"},
+ woodenBow:{name:"Wooden Bow",emoji:"🏹",tool:"bow",tier:1,speed:1,damage:5,maxDurability:80},ironArmor:{name:"Iron Armor",emoji:"🛡️",tool:"armor",tier:3,speed:1,damage:0,maxDurability:300},diamondArmor:{name:"Diamond Armor",emoji:"🛡️",tool:"armor",tier:4,speed:1,damage:0,maxDurability:600},
+ sticks:{name:"Sticks",emoji:"🥢"},
+ ironIngot:{name:"Iron Ingot",emoji:"🔩"},goldIngot:{name:"Gold Ingot",emoji:"🟨"},
+ woodenPickaxe:{name:"Wooden Pickaxe",emoji:"⛏️",tool:"pickaxe",tier:1,speed:2,damage:2,maxDurability:60},
+ stonePickaxe:{name:"Stone Pickaxe",emoji:"⛏️",tool:"pickaxe",tier:2,speed:4,damage:3,maxDurability:132},
+ ironPickaxe:{name:"Iron Pickaxe",emoji:"⛏️",tool:"pickaxe",tier:3,speed:6,damage:4,maxDurability:251},
+ goldPickaxe:{name:"Gold Pickaxe",emoji:"⛏️",tool:"pickaxe",tier:2,speed:8,damage:3,maxDurability:33},
+ diamondPickaxe:{name:"Diamond Pickaxe",emoji:"⛏️",tool:"pickaxe",tier:4,speed:8,damage:5,maxDurability:1562},
+ woodenAxe:{name:"Wooden Axe",emoji:"🪓",tool:"axe",tier:1,speed:2,damage:4,maxDurability:60},
+ stoneAxe:{name:"Stone Axe",emoji:"🪓",tool:"axe",tier:2,speed:4,damage:5,maxDurability:132},
+ ironAxe:{name:"Iron Axe",emoji:"🪓",tool:"axe",tier:3,speed:6,damage:6,maxDurability:251},
+ goldAxe:{name:"Gold Axe",emoji:"🪓",tool:"axe",tier:2,speed:8,damage:5,maxDurability:33},
+ diamondAxe:{name:"Diamond Axe",emoji:"🪓",tool:"axe",tier:4,speed:8,damage:7,maxDurability:1562},
+ woodenShovel:{name:"Wooden Shovel",emoji:"🪏",tool:"shovel",tier:1,speed:2,damage:2,maxDurability:60},
+ stoneShovel:{name:"Stone Shovel",emoji:"🪏",tool:"shovel",tier:2,speed:4,damage:3,maxDurability:132},
+ ironShovel:{name:"Iron Shovel",emoji:"🪏",tool:"shovel",tier:3,speed:6,damage:4,maxDurability:251},
+ goldShovel:{name:"Gold Shovel",emoji:"🪏",tool:"shovel",tier:2,speed:8,damage:3,maxDurability:33},
+ diamondShovel:{name:"Diamond Shovel",emoji:"🪏",tool:"shovel",tier:4,speed:8,damage:5,maxDurability:1562},
+ woodenSword:{name:"Wooden Sword",emoji:"🗡️",tool:"sword",tier:1,speed:1,damage:5,maxDurability:60},
+ stoneSword:{name:"Stone Sword",emoji:"🗡️",tool:"sword",tier:2,speed:1,damage:6,maxDurability:132},
+ ironSword:{name:"Iron Sword",emoji:"⚔️",tool:"sword",tier:3,speed:1,damage:7,maxDurability:251},
+ goldSword:{name:"Gold Sword",emoji:"⚔️",tool:"sword",tier:2,speed:1,damage:6,maxDurability:33},
+ diamondSword:{name:"Diamond Sword",emoji:"⚔️",tool:"sword",tier:4,speed:1,damage:9,maxDurability:1562}
+};
+const itemInfo=type=>itemTypes[type]||blockTypes[type];
+const isKnownItem=type=>!!(blockTypes[type]||itemTypes[type]);
+
+const materials = {};
+for(const type in blockTypes){
+ materials[type] = new THREE.MeshStandardMaterial({color:blockTypes[type].color,roughness:1});
+}
+
+const cubeGeometry = new THREE.BoxGeometry(1,1,1);
+const world = new Map();
+const worldMeshes = {};
+const WORLD_SIZE = 64;
+const HALF_WORLD = WORLD_SIZE/2;
+
+function key(x,y,z){return `${x},${y},${z}`}
+function getBlock(x,y,z){return world.get(key(x,y,z))}
+function addBlock(type,x,y,z){world.set(key(x,y,z),{type,x,y,z})}
+function removeBlock(x,y,z){return world.delete(key(x,y,z))}
+
+// --------------------------------------------
+// BIOMES AND TERRAIN
+// --------------------------------------------
+
+function getBiome(x){
+ if(x < -17) return "Snowy Mountains";
+ if(x < -4) return "Forest";
+ if(x < 13) return "Plains";
+ if(x < 25) return "Desert";
+ return "Ocean";
+}
+
+function terrainHeight(x,z){
+ const biome=getBiome(x);
+ if(biome==="Ocean") return 2;
+
+ let h=4+
+  Math.sin(x*.17)*1.5+
+  Math.cos(z*.15)*1.5+
+  Math.sin((x+z)*.09)*1.2+
+  Math.cos((x-z)*.06);
+
+ if(biome==="Snowy Mountains") h+=3+Math.sin(z*.28)*1.5;
+ if(biome==="Desert") h+=Math.sin(z*.12)*1.3;
+ if(biome==="Forest") h+=Math.sin(x*.12)*1.2;
+
+ return Math.max(2,Math.floor(h));
+}
+
+// Deterministic pseudo-random value for terrain features.
+function hashNoise(x,y,z){
+ const n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;
+ return n-Math.floor(n);
+}
+
+// --------------------------------------------
+// CAVES AND ORES
+// --------------------------------------------
+
+function isCave(x,y,z,surface){
+ if(y>surface-3 || y< -2) return false;
+
+ const a=Math.sin(x*.23+y*.35+z*.18);
+ const b=Math.cos(z*.19-y*.27+x*.13);
+ const c=Math.sin((x+z)*.12+y*.3);
+
+ return (a+b+c)>2.05;
+}
+
+function oreAt(x,y,z){
+ const chance=hashNoise(x,y,z);
+
+ if(y < -1 && chance > .994) return "diamondOre";
+ if(y < 2 && chance > .985) return "goldOre";
+ if(y < 5 && chance > .965) return "ironOre";
+ if(chance > .93) return "coalOre";
+
+ return "stone";
+}
+
+function generateTerrain(){
+ for(let x=-HALF_WORLD;x<HALF_WORLD;x++){
+  for(let z=-HALF_WORLD;z<HALF_WORLD;z++){
+   const biome=getBiome(x);
+   const height=terrainHeight(x,z);
+   let surface="grass";
+
+   if(biome==="Desert" || biome==="Ocean") surface="sand";
+   if(biome==="Snowy Mountains") surface="snow";
+
+   for(let y=-4;y<height;y++){
+    if(isCave(x,y,z,height)) continue;
+
+    let type="stone";
+
+    if(y===height-1) type=surface;
+    else if(y>=height-3) type=surface==="sand"?"sand":"dirt";
+    else type=oreAt(x,y,z);
+
+    addBlock(type,x,y,z);
+   }
+  }
+ }
+}
+
+function generateTree(x,z){
+ const ground=terrainHeight(x,z);
+ const trunk=4+Math.floor(Math.abs(Math.sin(x*3+z))*2);
+
+ for(let y=0;y<trunk;y++) addBlock("wood",x,ground+y,z);
+
+ for(let y=-2;y<=1;y++){
+  const radius=y===1?1:2;
+  for(let dx=-radius;dx<=radius;dx++){
+   for(let dz=-radius;dz<=radius;dz++){
+    if(Math.abs(dx)+Math.abs(dz)<=radius+1){
+     if(!getBlock(x+dx,ground+trunk+y,z+dz)){
+      addBlock("leaves",x+dx,ground+trunk+y,z+dz);
+     }
+    }
+   }
+  }
+ }
+}
+
+function generateStructures(){
+  // Small village in the plains: two cabins, a well, and supply chests.
+  function house(cx,cz){
+    const floorY=terrainHeight(cx,cz);
+    for(let x=cx-3;x<=cx+3;x++) for(let z=cz-3;z<=cz+3;z++)
+      addBlock("planks",x,floorY,z);
+    for(let y=1;y<=3;y++){
+      for(let x=cx-3;x<=cx+3;x++){
+        for(let z=cz-3;z<=cz+3;z++){
+          if(x===cx-3||x===cx+3||z===cz-3||z===cz+3){
+            if(!(x===cx&&z===cz+3&&y<=2)) addBlock("wood",x,floorY+y,z);
+          }
+        }
+      }
+    }
+    for(let x=cx-3;x<=cx+3;x++) for(let z=cz-3;z<=cz+3;z++)
+      if(Math.abs(x-cx)+Math.abs(z-cz)<=5) addBlock("planks",x,floorY+4,z);
+    addBlock("chest",cx-2,floorY+1,cz-2);
+  }
+  house(-1,-17);
+  house(8,-18);
+  const wy=terrainHeight(3,-8);
+  for(let x=1;x<=5;x++) for(let z=-10;z<=-6;z++)
+    if(x===1||x===5||z===-10||z===-6) addBlock("stoneBricks",x,wy,z);
+  // A little ruined outpost in the forest.
+  const rx=-12, rz=15, ry=terrainHeight(rx,rz);
+  for(let x=rx-2;x<=rx+2;x++) for(let z=rz-2;z<=rz+2;z++)
+    if(Math.abs(x-rx)===2||Math.abs(z-rz)===2){
+      const wallHeight=2+Math.floor(hashNoise(x,0,z)*3);
+      for(let y=0;y<wallHeight;y++) addBlock("stone",x,ry+y,z);
+    }
+  addBlock("chest",rx,ry,rz);
+}
+
+function generateTrees(){
+ for(let x=-29;x<13;x+=5){
+  for(let z=-29;z<29;z+=7){
+   const biome=getBiome(x);
+   if((biome==="Forest"||biome==="Plains") && hashNoise(x,0,z)>.35){
+    generateTree(x,z);
+   }
+  }
+ }
+}
+
+generateTerrain();
+generateTrees();
+generateStructures();
+
+// --------------------------------------------
+// WATER
+// --------------------------------------------
+
+const water=new THREE.Mesh(
+ new THREE.PlaneGeometry(9,64),
+ new THREE.MeshStandardMaterial({color:0x369ac5,transparent:true,opacity:.78,roughness:.25})
+);
+water.rotation.x=-Math.PI/2;
+water.position.set(27.5,4,0);
+scene.add(water);
+
+// --------------------------------------------
+// RENDER WORLD
+// --------------------------------------------
+
+function rebuildWorld(){
+ for(const type in worldMeshes){
+  scene.remove(worldMeshes[type]);
+  delete worldMeshes[type];
+ }
+
+ const groups={};
+ for(const type in blockTypes) groups[type]=[];
+
+ for(const block of world.values()) groups[block.type].push(block);
+
+ for(const type in groups){
+  const blocks=groups[type];
+  if(!blocks.length) continue;
+
+  const mesh=new THREE.InstancedMesh(cubeGeometry,materials[type],blocks.length);
+  const dummy=new THREE.Object3D();
+
+  blocks.forEach((block,i)=>{
+   dummy.position.set(block.x,block.y,block.z);
+   dummy.updateMatrix();
+   mesh.setMatrixAt(i,dummy.matrix);
+  });
+
+  mesh.instanceMatrix.needsUpdate=true;
+  mesh.userData.blocks=blocks;
+  scene.add(mesh);
+  worldMeshes[type]=mesh;
+ }
+}
+rebuildWorld();
+
+// --------------------------------------------
+// PLAYER
+// --------------------------------------------
+
+const player={
+ x:0,y:terrainHeight(0,8)-.5,z:8,
+ velocityY:0,yaw:0,pitch:0,
+ speed:5.5,jumpPower:7.5,grounded:true,
+ health:20,hunger:20,attackCooldown:0
+};
+
+const PLAYER_RADIUS=.3;
+const PLAYER_HEIGHT=1.8;
+const EYE_HEIGHT=1.65;
+const GRAVITY=20;
+
+camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);
+
+// --------------------------------------------
+// INVENTORY
+// --------------------------------------------
+
+let gameMode="survival";
+let gameStarted=false;
+let selectedSlot=0;
+
+// Every slot starts empty. Players build their own loadout in the inventory.
+const hotbarTypes=Array(9).fill(null);
+
+const inventory={
+ grass:0,dirt:0,stone:0,wood:0,leaves:0,sand:0,snow:0,
+ coalOre:0,ironOre:0,goldOre:0,diamondOre:0,
+ planks:0,stoneBricks:0,torches:0,rawMeat:0,cookedFood:0,chest:0,
+ sticks:0,ironIngot:0,goldIngot:0,leather:0,feather:0,string:0,bone:0,slimeball:0,emerald:0,arrows:0,gunpowder:0,honey:0,wool:0,copper:0,prismarine:0,enderPearl:0,ancientCore:0,craftBook1:0,craftBook2:0,craftBook3:0,craftBook4:0,woodenBow:0,ironArmor:0,diamondArmor:0,
+ woodenPickaxe:0,stonePickaxe:0,ironPickaxe:0,goldPickaxe:0,diamondPickaxe:0,
+ woodenAxe:0,stoneAxe:0,ironAxe:0,goldAxe:0,diamondAxe:0,
+ woodenShovel:0,stoneShovel:0,ironShovel:0,goldShovel:0,diamondShovel:0,
+ woodenSword:0,stoneSword:0,ironSword:0,goldSword:0,diamondSword:0
+};
+const toolDurability={};
+
+const itemList=Object.keys(inventory);
+let inventoryOrder=[...itemList];
+const SAVE_KEY="blockbound-world-v07";
+let savedData=null;
+try{
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(raw) savedData=JSON.parse(raw);
+}catch(error){console.warn("Could not read Blockbound save:",error);}
+function updateSaveButtons(){
+  const hasSave=!!savedData;
+  document.getElementById("continueButton").style.display=hasSave?"block":"none";
+  document.getElementById("deleteSaveButton").style.display=hasSave?"block":"none";
+}
+function saveWorld(){
+  if(!gameStarted||trialActive)return;
+  const data={
+    version:14,mode:gameMode,toolDurability:{...toolDurability},world:Array.from(world.values()),hotbar:[...hotbarTypes],inventoryOrder:[...inventoryOrder],selectedSlot,
+    progression:{level:craftLevel,unlocked:[...unlockedRecipes],trialPassed,trialActive:false,trialKills:0,trialCompleted,craftCells:[...craftCells]},
+    player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger},
+    inventory:{...inventory},dayTime
+  };
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+    savedData=data;
+    updateSaveButtons();
+  }catch(error){showMessage("Save failed: browser storage may be full.");console.error(error);}
+}
+function continueSavedWorld(){
+  if(!savedData)return;
+  if(savedData.world&&Array.isArray(savedData.world)){
+    world.clear();
+    for(const b of savedData.world){
+      if(b&&blockTypes[b.type]&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z))
+        addBlock(b.type,b.x,b.y,b.z);
+    }
+  }
+  if(savedData.player) Object.assign(player,savedData.player);
+  if(savedData.inventory) for(const type of itemList)
+    if(Number.isFinite(savedData.inventory[type])) inventory[type]=savedData.inventory[type];
+  if(!inventory.craftBook1&&!inventory.craftBook2&&!inventory.craftBook3&&!inventory.craftBook4)inventory.craftBook1=1;
+  for(const key of Object.keys(toolDurability)) delete toolDurability[key];
+  if(savedData.toolDurability) Object.assign(toolDurability,savedData.toolDurability);
+  if(Array.isArray(savedData.hotbar)){
+    for(let i=0;i<9;i++) hotbarTypes[i]=(savedData.hotbar[i]===null||isKnownItem(savedData.hotbar[i]))?savedData.hotbar[i]:null;
+  }
+  if(Array.isArray(savedData.inventoryOrder)){
+    const valid=savedData.inventoryOrder.filter(t=>t in inventory);
+    inventoryOrder=[...valid,...itemList.filter(t=>!valid.includes(t))];
+  }
+  if(Number.isInteger(savedData.selectedSlot)) selectedSlot=Math.max(0,Math.min(8,savedData.selectedSlot));
+  if(savedData.progression){
+    craftLevel=Math.max(1,Math.min(4,Number(savedData.progression.level)||1));
+    unlockedRecipes=new Set(Array.isArray(savedData.progression.unlocked)?savedData.progression.unlocked.filter(x=>recipeDefinitions[x]):["planks"]);
+    trialPassed=!!savedData.progression.trialPassed;
+    trialActive=false;
+    trialKills=0;
+    trialCompleted=Math.max(0,Math.min(4,Number(savedData.progression.trialCompleted)|| (trialPassed?1:0)));
+    craftCells=Array.isArray(savedData.progression.craftCells)?savedData.progression.craftCells.slice(0,[0,4,9,16,81][craftLevel]):Array([0,4,9,16,81][craftLevel]).fill(null);if(craftCells.length!==[0,4,9,16,81][craftLevel])craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);
+  }else{
+    craftLevel=1;unlockedRecipes=new Set(["planks"]);trialPassed=false;trialActive=false;trialKills=0;trialCompleted=0;craftCells=Array(4).fill(null);
+  }
+  if(Number.isFinite(savedData.dayTime)) dayTime=savedData.dayTime;
+  gameMode=savedData.mode==="creative"?"creative":"survival";
+  rebuildWorld();
+  startGame(gameMode);
+  showMessage("Welcome back to your saved world!");
+}
+document.getElementById("continueButton").addEventListener("click",continueSavedWorld);
+document.getElementById("deleteSaveButton").addEventListener("click",()=>{
+  if(!confirm("Permanently delete your saved Blockbound world?"))return;
+  localStorage.removeItem(SAVE_KEY);savedData=null;updateSaveButtons();
+  showMessage("Saved world deleted.");
+});
+
+function countItem(type){
+ if(!type) return "";
+ return gameMode==="creative" && isKnownItem(type) ? "∞" : inventory[type]||0;
+}
+
+function renderHotbar(){
+ const bar=document.getElementById("hotbar");
+ bar.innerHTML="";
+
+ hotbarTypes.forEach((type,i)=>{
+  const slot=document.createElement("div");
+  slot.className="slot"+(selectedSlot===i?" active":"");
+  const info=type&&itemInfo(type);
+  const durability=type&&itemTypes[type]&&inventory[type]>0?`<i>${gameMode==="creative"?"∞":(toolDurability[type]??itemTypes[type].maxDurability)}</i>`:"";
+  slot.innerHTML=`<small>${i+1}</small>${info?info.emoji:"＋"}<span class="count">${countItem(type)}</span>${durability}`;
+  bar.appendChild(slot);
+ });
+
+ const selected=hotbarTypes[selectedSlot];
+ const info=selected&&itemInfo(selected);
+ document.getElementById("selectedInfo").textContent=info?info.name+(itemTypes[selected]&&inventory[selected]>0?` · ${gameMode==="creative"?"∞":(toolDurability[selected]??itemTypes[selected].maxDurability)} durability`:""):"Empty hotbar slot";
+}
+
+function addItem(type,amount=1){
+ if(!(type in inventory)) return;
+ inventory[type]=Math.min(999,inventory[type]+amount);
+ renderHotbar();
+ if(inventoryOpen) renderInventory();
+}
+
+function useItem(type,amount=1){
+ if(gameMode==="creative") return true;
+ if((inventory[type]||0)<amount) return false;
+ inventory[type]-=amount;
+ renderHotbar();
+ if(inventoryOpen) renderInventory();
+ return true;
+}
+
+function selectSlot(i){
+ if(i<0||i>8) return;
+ selectedSlot=i;
+ renderHotbar();
+ if(inventoryOpen) renderInventory();
+}
+
+// --------------------------------------------
+// INVENTORY SCREEN
+// --------------------------------------------
+
+let inventoryOpen=false;
+
+function makeInventorySlot(type, source, index){
+ const info=type&&itemInfo(type);
+ const amount=type?(gameMode==="creative"?"∞":inventory[type]||0):"";
+ const slot=document.createElement("div");
+ const isTool=!!(type&&itemTypes[type]&&itemTypes[type].tool);
+ slot.className=(source==="hotbar"?"inventorySlot":"inventoryItem")+(source==="hotbar"&&index===selectedSlot?" selected":"")+(isTool?" toolItem":"");
+ slot.draggable=!!type;
+ slot.dataset.source=source;slot.dataset.index=String(index);slot.dataset.type=type||"";
+ const icon=info?`<div class="itemIcon">${info.emoji}</div>`:"";
+ const name=info?`<span>${info.name}</span>`:"";
+ const count=type?`<strong>${amount}</strong>`:"";
+ if(source==="hotbar")slot.innerHTML=`<small>${index+1}</small>${isTool?name+icon:name+icon}${count}`;
+ else slot.innerHTML=`${isTool?name+icon:icon+name}${count}`;
+ if(type&&itemTypes[type]&&itemTypes[type].tool&&(inventory[type]>0||gameMode==="creative")){
+  const d=document.createElement("i");d.className="durability";
+  d.textContent=gameMode==="creative"?"∞":`${toolDurability[type]??itemTypes[type].maxDurability}/${itemTypes[type].maxDurability}`;
+  slot.appendChild(d);
+ }
+ slot.addEventListener("click",()=>{
+  if(source==="inventory"&&type){
+   if(inventory[type]>0||gameMode==="creative"){
+    if(type==="craftBook1"||type==="craftBook2"){showMessage(`You are using Crafting Book ${type.endsWith("1")?"I":"II"}.`);return;}
+    if(itemTypes[type]?.tool&&craftLevel===1&&gameMode!=="creative"){showMessage("Tools unlock after the first trial.");return;}
+    addCraftItem(type);return;
+   }
+  }else if(source==="hotbar"){selectedSlot=index;renderHotbar();renderInventory();}
+ });
+ slot.addEventListener("dragstart",event=>{
+  if(!type){event.preventDefault();return;}
+  slot.classList.add("dragging");event.dataTransfer.setData("text/plain",JSON.stringify({source,index,type}));event.dataTransfer.effectAllowed="move";
+ });
+ slot.addEventListener("dragend",()=>slot.classList.remove("dragging"));
+ slot.addEventListener("dragover",event=>{event.preventDefault();slot.classList.add("dropTarget");});
+ slot.addEventListener("dragleave",()=>slot.classList.remove("dropTarget"));
+ slot.addEventListener("drop",event=>{
+  event.preventDefault();slot.classList.remove("dropTarget");
+  let data;try{data=JSON.parse(event.dataTransfer.getData("text/plain"));}catch{return;}
+  if(!data||!data.type)return;
+  if(source==="hotbar"){
+   if(data.source==="hotbar"){const old=hotbarTypes[index];hotbarTypes[index]=data.type;hotbarTypes[data.index]=old;}
+   else hotbarTypes[index]=data.type;
+  }else if(data.source==="inventory"){
+   const a=inventoryOrder.indexOf(data.type),b=inventoryOrder.indexOf(type);
+   if(a>=0&&b>=0)[inventoryOrder[a],inventoryOrder[b]]=[inventoryOrder[b],inventoryOrder[a]];
+  }else if(data.source==="hotbar")hotbarTypes[data.index]=null;
+  renderHotbar();renderInventory();if(gameStarted)saveWorld();
+ });
+ return slot;
+}
+
+function renderInventoryHotbar(){
+ const row=document.getElementById("inventoryHotbar");row.innerHTML="";
+ hotbarTypes.forEach((type,i)=>row.appendChild(makeInventorySlot(type,"hotbar",i)));
+}
+
+function renderInventory(){
+ renderInventoryHotbar();
+ const grid=document.getElementById("inventoryGrid");grid.innerHTML="";
+ const visible=inventoryOrder.filter(type=>gameMode==="creative"||(inventory[type]||0)>0);
+ for(const type of visible)grid.appendChild(makeInventorySlot(type,"inventory",inventoryOrder.indexOf(type)));
+ // Keep a Minecraft-like 27-slot inventory grid, even when most slots are empty.
+ const targetSlots=27;
+ for(let i=visible.length;i<targetSlots;i++){
+  const empty=document.createElement("div");empty.className="inventoryItem";empty.style.opacity=".32";empty.style.cursor="default";grid.appendChild(empty);
+ }
+ renderCrafting();
+}
+
+function openInventory(){
+ if(!gameStarted||inventoryOpen||!locked) return;
+ inventoryOpen=true;
+ document.exitPointerLock();
+ document.getElementById("inventoryScreen").classList.add("open");
+ renderInventory();
+}
+
+function closeInventory(){
+ inventoryOpen=false;
+ document.getElementById("inventoryScreen").classList.remove("open");
+ if(gameStarted) renderer.domElement.requestPointerLock();
+}
+
+document.getElementById("closeInventory").addEventListener("click",closeInventory);
+
+// --------------------------------------------
+// PROGRESSION CRAFTING — DISCOVERY BOOK + 4x4 / 9x9 GRID
+// --------------------------------------------
+let craftLevel=1;
+let trialPassed=false,trialActive=false,trialKills=0,trialCompleted=0;
+let trialDimension=null,trialHiddenCreatures=[];
+let craftCells=Array(4).fill(null);
+let unlockedRecipes=new Set(["planks"]);
+let recipeDefinitions={
+ planks:{name:"Planks",out:"planks",amount:4,needs:{wood:1},discover:["wood"],level:1},
+ sticks:{name:"Sticks",out:"sticks",amount:4,needs:{planks:2},discover:["planks"],level:1},
+ stoneBricks:{name:"Stone Bricks",out:"stoneBricks",amount:2,needs:{stone:2},discover:["stone"],level:1},
+ torches:{name:"Torches",out:"torches",amount:4,needs:{coalOre:1,sticks:1},discover:["coalOre","sticks"],level:1},
+ chest:{name:"Chest",out:"chest",amount:1,needs:{planks:4},discover:["planks"],level:1},
+ ironIngot:{name:"Iron Ingot",out:"ironIngot",amount:1,needs:{ironOre:1,coalOre:1},discover:["ironOre","coalOre"],level:1},
+ goldIngot:{name:"Gold Ingot",out:"goldIngot",amount:1,needs:{goldOre:1,coalOre:1},discover:["goldOre","coalOre"],level:1},
+ craftBook2:{name:"Crafting Book II",out:"craftBook2",amount:1,needs:{planks:3,sticks:1},discover:["planks","sticks"],level:2,trial:true},
+ craftBook3:{name:"Crafting Book III",out:"craftBook3",amount:1,needs:{planks:5,ironIngot:2},discover:["planks","ironIngot"],level:3,trial:true},
+ craftBook4:{name:"Crafting Book IV",out:"craftBook4",amount:1,needs:{planks:8,goldIngot:3,diamondOre:1},discover:["planks","goldIngot","diamondOre"],level:4,trial:true},
+ woodenBow:{name:"Wooden Bow",out:"woodenBow",amount:1,needs:{sticks:3,string:2},discover:["sticks","string"],level:3,tool:true},
+ ironArmor:{name:"Iron Armor",out:"ironArmor",amount:1,needs:{ironIngot:8,leather:2},discover:["ironIngot","leather"],level:3,tool:true},
+ diamondArmor:{name:"Diamond Armor",out:"diamondArmor",amount:1,needs:{diamondOre:8,leather:2},discover:["diamondOre","leather"],level:4,tool:true},
+ arrows:{name:"Arrows",out:"arrows",amount:4,needs:{sticks:1,feather:1,stone:1},discover:["sticks","feather","stone"],level:3},
+ emeraldTrade:{name:"Emerald",out:"emerald",amount:1,needs:{goldIngot:2,diamondOre:1},discover:["goldIngot","diamondOre"],level:4},
+ woodenPickaxe:{name:"Wooden Pickaxe",out:"woodenPickaxe",amount:1,needs:{planks:3,sticks:2},discover:["planks","sticks"],level:2,tool:true},
+ stonePickaxe:{name:"Stone Pickaxe",out:"stonePickaxe",amount:1,needs:{stone:3,sticks:2},discover:["stone","sticks"],level:2,tool:true},
+ ironPickaxe:{name:"Iron Pickaxe",out:"ironPickaxe",amount:1,needs:{ironIngot:3,sticks:2},discover:["ironIngot","sticks"],level:2,tool:true},
+ goldPickaxe:{name:"Gold Pickaxe",out:"goldPickaxe",amount:1,needs:{goldIngot:3,sticks:2},discover:["goldIngot","sticks"],level:2,tool:true},
+ diamondPickaxe:{name:"Diamond Pickaxe",out:"diamondPickaxe",amount:1,needs:{diamondOre:3,sticks:2},discover:["diamondOre","sticks"],level:2,tool:true},
+ woodenAxe:{name:"Wooden Axe",out:"woodenAxe",amount:1,needs:{planks:3,sticks:2},discover:["planks","sticks"],level:2,tool:true},
+ stoneAxe:{name:"Stone Axe",out:"stoneAxe",amount:1,needs:{stone:3,sticks:2},discover:["stone","sticks"],level:2,tool:true},
+ ironAxe:{name:"Iron Axe",out:"ironAxe",amount:1,needs:{ironIngot:3,sticks:2},discover:["ironIngot","sticks"],level:2,tool:true},
+ goldAxe:{name:"Gold Axe",out:"goldAxe",amount:1,needs:{goldIngot:3,sticks:2},discover:["goldIngot","sticks"],level:2,tool:true},
+ diamondAxe:{name:"Diamond Axe",out:"diamondAxe",amount:1,needs:{diamondOre:3,sticks:2},discover:["diamondOre","sticks"],level:2,tool:true},
+ woodenShovel:{name:"Wooden Shovel",out:"woodenShovel",amount:1,needs:{planks:1,sticks:2},discover:["planks","sticks"],level:2,tool:true},
+ stoneShovel:{name:"Stone Shovel",out:"stoneShovel",amount:1,needs:{stone:1,sticks:2},discover:["stone","sticks"],level:2,tool:true},
+ ironShovel:{name:"Iron Shovel",out:"ironShovel",amount:1,needs:{ironIngot:1,sticks:2},discover:["ironIngot","sticks"],level:2,tool:true},
+ goldShovel:{name:"Gold Shovel",out:"goldShovel",amount:1,needs:{goldIngot:1,sticks:2},discover:["goldIngot","sticks"],level:2,tool:true},
+ diamondShovel:{name:"Diamond Shovel",out:"diamondShovel",amount:1,needs:{diamondOre:1,sticks:2},discover:["diamondOre","sticks"],level:2,tool:true},
+ woodenSword:{name:"Wooden Sword",out:"woodenSword",amount:1,needs:{planks:2,sticks:1},discover:["planks","sticks"],level:2,tool:true},
+ stoneSword:{name:"Stone Sword",out:"stoneSword",amount:1,needs:{stone:2,sticks:1},discover:["stone","sticks"],level:2,tool:true},
+ ironSword:{name:"Iron Sword",out:"ironSword",amount:1,needs:{ironIngot:2,sticks:1},discover:["ironIngot","sticks"],level:2,tool:true},
+ goldSword:{name:"Gold Sword",out:"goldSword",amount:1,needs:{goldIngot:2,sticks:1},discover:["goldIngot","sticks"],level:2,tool:true},
+ diamondSword:{name:"Diamond Sword",out:"diamondSword",amount:1,needs:{diamondOre:2,sticks:1},discover:["diamondOre","sticks"],level:2,tool:true}
+};
+function discoverRecipes(type){
+ for(const [id,r] of Object.entries(recipeDefinitions)){
+  if(r.level<=craftLevel&&r.discover.every(x=>inventory[x]>0||x===type&&inventory[x]>=0))unlockedRecipes.add(id);
+ }
+}
+function saveWorldIfPlaying(){if(gameStarted)saveWorld();}
+function addCraftItem(type){
+ if(!type)return;
+ if(gameMode!=="creative"&&inventory[type]<=0)return;
+ const empty=craftCells.findIndex(v=>!v);
+ if(empty<0){showMessage("Crafting grid is full.");return;}
+ craftCells[empty]=type;
+ if(gameMode!=="creative")inventory[type]--;
+ renderInventory();saveWorldIfPlaying();
+}
+function returnCraftItem(index){
+ const type=craftCells[index];if(!type)return;
+ craftCells[index]=null;
+ if(gameMode!=="creative")inventory[type]=(inventory[type]||0)+1;
+ renderInventory();saveWorldIfPlaying();
+}
+function matchingRecipe(){
+ const counts={};for(const type of craftCells)if(type)counts[type]=(counts[type]||0)+1;
+ for(const id of unlockedRecipes){
+  const r=recipeDefinitions[id];if(!r||(r.level>craftLevel&&!(id.startsWith("craftBook")&&r.level===craftLevel+1&&trialCompleted>=craftLevel)))continue;
+  const required=r.needs;
+  const keys=new Set([...Object.keys(counts),...Object.keys(required)]);
+  if([...keys].every(k=>(counts[k]||0)===(required[k]||0)))return {id,...r};
+ }
+ return null;
+}
+function renderCraftGrid(){
+ const grid=document.getElementById("craftGrid");if(!grid)return;
+ const size=[0,4,9,16,81][craftLevel];
+ if(craftCells.length!==size)craftCells=Array(size).fill(null);
+ grid.classList.remove("level2","level3","level4");if(craftLevel===2)grid.classList.add("level2");if(craftLevel===3)grid.classList.add("level3");if(craftLevel===4)grid.classList.add("level4");
+ grid.innerHTML="";
+ craftCells.forEach((type,i)=>{
+  const cell=document.createElement("div");cell.className="craftCell";
+  cell.innerHTML=type?`${itemInfo(type)?.emoji||"?"}<small>${itemInfo(type)?.name||type}</small>`:"";
+  cell.title=type?`Right-click to return ${itemInfo(type).name}`:"Empty crafting slot";
+  cell.addEventListener("click",()=>returnCraftItem(i));
+  cell.addEventListener("contextmenu",e=>{e.preventDefault();returnCraftItem(i);});
+  grid.appendChild(cell);
+ });
+ document.getElementById("craftGridTitle").textContent=`CRAFTING GRID — ${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]}`;
+ const r=matchingRecipe();
+ document.getElementById("craftResult").textContent=r?`${itemInfo(r.out)?.emoji||"?"} ×${r.amount}`:"?";
+ document.getElementById("craftTakeButton").disabled=!r;
+ document.getElementById("craftTakeButton").textContent=r?`CRAFT ${r.name.toUpperCase()}`:"CRAFT";
+}
+function renderRecipeBook(){
+ const book=document.getElementById("recipeBook");if(!book)return;
+ book.innerHTML="";
+ for(const [id,r] of Object.entries(recipeDefinitions)){
+  const unlocked=unlockedRecipes.has(id)&&(r.level<=craftLevel||(id.startsWith("craftBook")&&r.level===craftLevel+1&&trialCompleted>=craftLevel));
+  const entry=document.createElement("div");entry.className="recipeEntry"+(unlocked?"":" locked");
+  entry.textContent=`${unlocked?"📖":"🔒"} ${r.name} — ${unlocked?Object.entries(r.needs).map(([k,v])=>`${v} ${itemInfo(k)?.name||k}`).join(" + "):`Discover: ${r.discover.map(k=>itemInfo(k)?.name||k).join(" + ")}`}`;
+  book.appendChild(entry);
+ }
+ const bookRoman=["I","II","III","IV"][craftLevel-1];
+ document.getElementById("bookStatus").textContent=`📘 Crafting Book ${bookRoman} · ${unlockedRecipes.size} recipes discovered · ${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]} grid`;
+ document.getElementById("trialPanel").style.display=trialCompleted>=4?"none":"block";
+ const nextTrial=trialActive&&trialDimension?trialDimension.n:trialCompleted+1;
+ const trialNames=["The Bare-Handed Trial","The Bone Crypt","The Corrupted Wilds","The End Dimension"];
+ const goals=["Defeat 3 zombies with your bare hands.","Defeat 3 skeletons and 2 spiders.","Defeat 3 creepers and 4 slimes.","Defeat the Enderman and the Warden champion."];
+ document.querySelector("#trialPanel b").textContent=trialActive?`TRIAL ${nextTrial} IN PROGRESS`:trialCompleted>=4?"ALL TRIALS COMPLETE":`TRIAL ${nextTrial}: ${trialNames[nextTrial-1]}`;
+ document.querySelector("#trialPanel p").textContent=trialActive?goals[nextTrial-1]:trialCompleted>=4?"You have conquered all four dimensions.":`${goals[nextTrial-1]} Each trial transports you to its own dimension. Complete it to unlock the next trial and crafting-book recipe.`;
+ document.getElementById("trialProgress").textContent=trialActive?`Trial ${nextTrial}: ${trialKills}/${[3,5,7,2][nextTrial-1]} defeated.`:trialCompleted>=4?"All four trials passed!":"Next trial unlocked. Enter when ready.";
+ document.getElementById("trialButton").textContent=trialActive?"TRIAL ACTIVE":`ENTER TRIAL ${nextTrial}`;
+ document.getElementById("trialButton").disabled=trialActive||trialCompleted>=4;
+}
+function renderMobRoster(){const el=document.getElementById("mobRoster");if(!el)return;el.innerHTML="<b>CREATURE FIELD GUIDE</b><br>"+mobRoster.map(m=>`${hostileTypes.has(m.type)?"⚔️":"🌿"} <b>${m.type}</b> — ${m.role} · ${m.biome} · Drop: ${m.drop}`).join("<br>");}
+function renderCrafting(){renderCraftGrid();renderRecipeBook();renderMobRoster();}
+document.getElementById("craftTakeButton").addEventListener("click",()=>{
+ const r=matchingRecipe();if(!r)return;
+ craftCells.fill(null);
+ if(r.out.startsWith("craftBook")){
+  craftLevel=r.level;
+  inventory.craftBook1=0;inventory.craftBook2=0;inventory.craftBook3=0;inventory.craftBook4=0;
+  inventory[r.out]=1;
+  craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);
+  for(const id of Object.keys(recipeDefinitions))if(recipeDefinitions[id].level<=craftLevel&&recipeDefinitions[id].discover.every(x=>inventory[x]>0))unlockedRecipes.add(id);
+  showMessage(`Crafting Book ${["I","II","III","IV"][craftLevel-1]} replaces your previous book!`);
+ }else{
+  inventory[r.out]=(inventory[r.out]||0)+r.amount;
+  if(itemTypes[r.out]?.tool)toolDurability[r.out]=itemTypes[r.out].maxDurability;
+  discoverRecipes(r.out);
+  showMessage(`Crafted ${r.name}!`);
+ }
+ renderInventory();renderHotbar();saveWorldIfPlaying();
+});
+document.getElementById("craftClearButton").addEventListener("click",()=>{
+ for(const type of craftCells)if(type&&gameMode!=="creative")inventory[type]=(inventory[type]||0)+1;
+ craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);renderInventory();saveWorldIfPlaying();
+});
+function beginTrialDimension(){
+ if(trialActive||trialCompleted>=4)return;
+ const n=trialCompleted+1;
+ if(trialCompleted!==n-1){showMessage("Complete the previous trial first.");return;}
+ trialDimension={n,return:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch},blocks:[]};
+ trialHiddenCreatures=creatures.filter(c=>c.alive);
+ for(const c of trialHiddenCreatures)scene.remove(c.group);
+ for(const c of creatures)c.alive=false;
+ // Each trial is a separate, enclosed arena placed far outside the normal world.
+ const ox=100+n*30,oz=100;trialDimension.ox=ox;trialDimension.oz=oz;
+ for(let x=ox-7;x<=ox+7;x++)for(let z=oz-7;z<=oz+7;z++){
+  addBlock("stoneBricks",x,1,z);trialDimension.blocks.push([x,1,z]);
+  if(x===ox-7||x===ox+7||z===oz-7||z===oz+7){
+   for(let y=2;y<=4;y++){addBlock("stoneBricks",x,y,z);trialDimension.blocks.push([x,y,z]);}
+  }
+ }
+ rebuildWorld();
+ player.x=ox;player.y=1.5;player.z=oz;player.grounded=true;player.velocityY=0;player.yaw=0;player.pitch=0;
+ trialActive=true;trialKills=0;
+ const trialRoster=[
+  ["zombie","zombie","zombie"],
+  ["skeleton","skeleton","skeleton","spider","spider"],
+  ["creeper","creeper","creeper","slime","slime","slime","slime"],
+  ["enderman","warden"]
+ ][n-1];
+ trialRoster.forEach((type,i)=>{
+  // Spawn each enemy well inside the arena and explicitly attach it to this
+  // trial. This prevents Trial III enemies from being treated as normal mobs.
+  const a=(Math.PI*2*i/trialRoster.length),rad=n===4?2.5:3.2;
+  const sx=ox+Math.cos(a)*rad,sz=oz+Math.sin(a)*rad;
+  createCreature(type,sx,sz,n);
+ });
+ if(n===4){const boss=creatures[creatures.length-1];boss.health=55;boss.speed=1.8;}
+ camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);
+ showMessage(`Trial ${n}: you have entered another dimension!`);
+ renderRecipeBook();saveWorldIfPlaying();
+}
+function finishTrialDimension(){
+ if(!trialDimension)return;
+ for(let i=creatures.length-1;i>=0;i--){
+  const c=creatures[i];
+  if(c.arena===trialDimension.n){scene.remove(c.group);creatures.splice(i,1);}
+ }
+ for(const [x,y,z] of trialDimension.blocks)removeBlock(x,y,z);
+ const back=trialDimension.return;player.x=back.x;player.y=back.y;player.z=back.z;player.yaw=back.yaw;player.pitch=back.pitch;player.velocityY=0;
+ for(const c of trialHiddenCreatures){c.alive=true;scene.add(c.group);}
+ trialHiddenCreatures=[];trialDimension=null;trialActive=false;trialKills=0;rebuildWorld();
+ camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);
+}
+document.getElementById("trialButton").addEventListener("click",beginTrialDimension);
+document.getElementById("craftGrid").addEventListener("contextmenu",e=>e.preventDefault());
+
+// --------------------------------------------
+// CREATURES
+// --------------------------------------------
+
+const creatures=[];
+const foodDrops=[];
+const hostileTypes=new Set(["zombie","skeleton","spider","caveSpider","creeper","slime","enderman","witch","drowned","guardian","warden"]);
+const mobRoster=[
+ {type:"cow",role:"Passive",biome:"Plains / Forest",drop:"Leather + meat"},
+ {type:"sheep",role:"Passive",biome:"Plains / Forest",drop:"Wool + meat"},
+ {type:"pig",role:"Passive",biome:"Plains",drop:"Pork"},
+ {type:"chicken",role:"Passive",biome:"Plains / Forest",drop:"Feathers + meat"},
+ {type:"rabbit",role:"Passive",biome:"Forest / Snow",drop:"Hide"},
+ {type:"deer",role:"Passive",biome:"Forest",drop:"Leather"},
+ {type:"horse",role:"Passive",biome:"Plains",drop:"Leather"},
+ {type:"villager",role:"Friendly",biome:"Villages",drop:"Emerald chance"},
+ {type:"wolf",role:"Neutral",biome:"Forest / Snow",drop:"Bone"},
+ {type:"bee",role:"Neutral",biome:"Forest / Plains",drop:"Honey"},
+ {type:"zombie",role:"Hostile",biome:"Night / Caves",drop:"Coal"},
+ {type:"skeleton",role:"Hostile",biome:"Night / Caves",drop:"Bone + arrows"},
+ {type:"spider",role:"Hostile",biome:"Night / Caves",drop:"String"},
+ {type:"caveSpider",role:"Hostile",biome:"Caves",drop:"String"},
+ {type:"creeper",role:"Hostile",biome:"Night / Caves",drop:"Gunpowder"},
+ {type:"slime",role:"Hostile",biome:"Swamps / Caves",drop:"Slimeballs"},
+ {type:"enderman",role:"Hostile",biome:"Night / Rare",drop:"Ender pearl"},
+ {type:"witch",role:"Hostile",biome:"Night / Swamps",drop:"Magic ingredients"},
+ {type:"drowned",role:"Hostile",biome:"Ocean",drop:"Copper"},
+ {type:"guardian",role:"Hostile",biome:"Ocean",drop:"Prismarine"},
+ {type:"ironGolem",role:"Guardian",biome:"Villages",drop:"Iron ingots"},
+ {type:"bat",role:"Passive",biome:"Caves",drop:"None"},
+ {type:"warden",role:"Boss",biome:"Deep caves / Trial IV",drop:"Ancient core"}
+];
+
+const creatureMaterials={
+ cow:new THREE.MeshStandardMaterial({color:0x8b6045}),sheep:new THREE.MeshStandardMaterial({color:0xe8e3d8}),
+ pig:new THREE.MeshStandardMaterial({color:0xe79b9b}),chicken:new THREE.MeshStandardMaterial({color:0xf4eee0}),
+ rabbit:new THREE.MeshStandardMaterial({color:0x9a8068}),deer:new THREE.MeshStandardMaterial({color:0x9a6338}),horse:new THREE.MeshStandardMaterial({color:0x68462e}),
+ villager:new THREE.MeshStandardMaterial({color:0xb98c65}),wolf:new THREE.MeshStandardMaterial({color:0x9ba3ad}),bee:new THREE.MeshStandardMaterial({color:0xf0c52c}),
+ zombie:new THREE.MeshStandardMaterial({color:0x438b54}),skeleton:new THREE.MeshStandardMaterial({color:0xd7d2c4}),
+ spider:new THREE.MeshStandardMaterial({color:0x29252a}),caveSpider:new THREE.MeshStandardMaterial({color:0x356c50}),
+ creeper:new THREE.MeshStandardMaterial({color:0x3b9b4c}),slime:new THREE.MeshStandardMaterial({color:0x67d64f,transparent:true,opacity:.82}),
+ enderman:new THREE.MeshStandardMaterial({color:0x171222}),witch:new THREE.MeshStandardMaterial({color:0x5b3d6e}),
+ drowned:new THREE.MeshStandardMaterial({color:0x477e83}),guardian:new THREE.MeshStandardMaterial({color:0xc07845}),
+ ironGolem:new THREE.MeshStandardMaterial({color:0xb6b9ae}),bat:new THREE.MeshStandardMaterial({color:0x34303b}),warden:new THREE.MeshStandardMaterial({color:0x164f52}),
+ face:new THREE.MeshStandardMaterial({color:0xd9b49b}),
+ dark:new THREE.MeshStandardMaterial({color:0x303d35}),
+ eye:new THREE.MeshStandardMaterial({color:0x171717}),
+ meat:new THREE.MeshStandardMaterial({color:0xd34c38})
+};
+
+function part(group,mat,x,y,z,sx,sy,sz){
+ const mesh=new THREE.Mesh(cubeGeometry,mat);
+ mesh.position.set(x,y,z);
+ mesh.scale.set(sx,sy,sz);
+ group.add(mesh);
+}
+
+function createCreatureNameTag(type){
+ const label=type.replace(/([A-Z])/g," $1").replace(/^./,ch=>ch.toUpperCase());
+ const canvas=document.createElement("canvas");
+ canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.font="bold 58px Arial, sans-serif";
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ const textWidth=Math.min(460,ctx.measureText(label).width+54);
+ const left=(canvas.width-textWidth)/2;
+ ctx.fillStyle="rgba(12,16,22,0.82)";
+ ctx.beginPath();
+ if(typeof ctx.roundRect==="function")ctx.roundRect(left,17,textWidth,94,22);
+ else ctx.rect(left,17,textWidth,94);
+ ctx.fill();
+ ctx.strokeStyle=hostileTypes.has(type)?"rgba(255,105,105,0.95)":"rgba(210,225,235,0.9)";
+ ctx.lineWidth=5;ctx.stroke();
+ ctx.fillStyle="#ffffff";ctx.shadowColor="#000000";ctx.shadowBlur=5;
+ ctx.fillText(label,canvas.width/2,66,450);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false});
+ const sprite=new THREE.Sprite(material);
+ sprite.scale.set(Math.max(1.15,Math.min(2.9,label.length*.105+.55)),.48,1);
+ sprite.position.set(0,2.35,0);
+ sprite.renderOrder=20;
+ return sprite;
+}
+
+function createCreature(type,x,z,trialArenaOverride=null){
+ const group=new THREE.Group();
+ const mat=creatureMaterials[type]||creatureMaterials.zombie;
+ const hostile=hostileTypes.has(type);
+ const scale=type==="warden"?1.65:type==="ironGolem"?1.35:type==="rabbit"||type==="chicken"||type==="bat"?.55:type==="spider"||type==="caveSpider"?.8:1;
+ if(type==="spider"||type==="caveSpider"){
+  part(group,mat,0,.38,0,.85,.42,.95);
+  for(let i=0;i<4;i++){const side=i<2?-1:1,front=i%2===0?-1:1;part(group,mat,side*.48,.3,front*.42,.72,.12,.13);}
+  part(group,creatureMaterials.eye,-.2,.48,-.43,.12,.1,.05);part(group,creatureMaterials.eye,.2,.48,-.43,.12,.1,.05);
+ }else if(type==="slime"){
+  part(group,mat,0,.48,0,1,.9,1);part(group,creatureMaterials.eye,-.2,.58,-.51,.12,.12,.04);part(group,creatureMaterials.eye,.2,.58,-.51,.12,.12,.04);
+ }else if(type==="bat"){
+  part(group,mat,0,.7,0,.3,.35,.35);part(group,mat,-.55,.7,0,.8,.08,.35);part(group,mat,.55,.7,0,.8,.08,.35);
+ }else{
+  const bodyY=type==="warden"?1.05:.65,bodyScale=type==="warden"?1.3:.9;
+  part(group,mat,0,bodyY,0,bodyScale,bodyScale,type==="cow"||type==="pig"||type==="horse"?1.25:.72);
+  part(group,type==="zombie"||type==="drowned"?creatureMaterials.face:mat,0,type==="warden"?2.0:1.3,-.42,.55,.55,.5);
+  if(type==="creeper"){
+   part(group,creatureMaterials.dark,-.14,1.34,-.68,.09,.12,.04);part(group,creatureMaterials.dark,.14,1.34,-.68,.09,.12,.04);part(group,creatureMaterials.dark,0,1.17,-.69,.18,.12,.04);
+  }else{
+   part(group,creatureMaterials.eye,-.14,type==="warden"?2.05:1.38,-.68,.07,.07,.04);part(group,creatureMaterials.eye,.14,type==="warden"?2.05:1.38,-.68,.07,.07,.04);
+  }
+  for(const lx of [-.28,.28])for(const lz of [-.25,.25])part(group,mat,lx,.22,lz,.2,.5,.2);
+ }
+ group.scale.setScalar(scale);
+ // Every creature, hostile or passive, gets a camera-facing name tag.
+ group.add(createCreatureNameTag(type));
+ const groundY=getCreatureGroundY(x,z);
+ group.position.set(x,groundY,z);scene.add(group);
+ const health=({warden:55,ironGolem:28,guardian:12,enderman:16,witch:12,creeper:9,skeleton:8,spider:7,caveSpider:6,slime:5,zombie:7,drowned:8,wolf:8}[type]||3);
+ const speed=({warden:1.8,ironGolem:1.1,guardian:1.8,enderman:2.5,witch:1.1,creeper:1.45,skeleton:1.25,spider:2.1,caveSpider:2.3,slime:1.1,zombie:1.35,drowned:1.2,wolf:1.8,bee:1.6}[type]||.65);
+ creatures.push({type,group,health,speed,direction:Math.random()*Math.PI*2,wanderTimer:2,attackTimer:0,velocityY:0,alive:true,arena:trialArenaOverride??(trialActive?trialDimension?.n||0:0),trialCounted:false});
+}
+
+// Find the highest solid block directly below a creature. Terrain is generated
+// from blocks, so this also works inside trial arenas and on player-built floors.
+function getCreatureGroundY(x,z){
+ const bx=Math.floor(x),bz=Math.floor(z);
+ // A short vertical lookup is much cheaper than scanning the entire world map.
+ for(let y=40;y>=-10;y--){
+  if(getBlock(bx,y,bz))return y+.5;
+ }
+ return terrainHeight(bx,bz)-.5;
+}
+
+function updateCreatureGrounding(c,delta){
+ const g=c.group;
+ const groundY=getCreatureGroundY(g.position.x,g.position.z);
+ const gravity=22;
+ if(typeof c.velocityY!=="number")c.velocityY=0;
+ // Allow a one-block step upward, but make drops fall under gravity instead
+ // of leaving hostile creatures suspended at their original spawn altitude.
+ if(groundY>g.position.y&&groundY-g.position.y<=1.05){
+  g.position.y=groundY;c.velocityY=0;
+ }else if(g.position.y>groundY+.015){
+  c.velocityY-=gravity*delta;
+  g.position.y=Math.max(groundY,g.position.y+c.velocityY*delta);
+  if(g.position.y<=groundY){g.position.y=groundY;c.velocityY=0;}
+ }else{
+  g.position.y=groundY;c.velocityY=0;
+ }
+}
+
+function spawnAnimals(){
+ const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20]];
+ for(const [type,x,z] of spawns)createCreature(type,x,z);
+}
+spawnAnimals();
+
+function createFoodDrop(x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(.3,.3,.3),creatureMaterials.meat
+ );
+ mesh.position.set(x,y+.4,z);
+ scene.add(mesh);
+ foodDrops.push({mesh,x,y:y+.4,z});
+}
+
+function defeatCreature(c){
+ if(!c.alive)return;c.alive=false;scene.remove(c.group);
+ if(hostileTypes.has(c.type)){
+  if(trialActive&&trialDimension&&c.arena===trialDimension.n&&!c.trialCounted){
+   c.trialCounted=true;
+   const n=trialDimension.n,goal=[3,5,7,2][n-1];
+   // Count only the enemies belonging to the active arena. Trial III has
+   // exactly seven enemies (three creepers and four slimes).
+   trialKills=Math.min(goal,trialKills+1);
+   if(trialKills>=goal){
+    trialCompleted=n;trialPassed=true;
+    if(n===1)unlockedRecipes.add("craftBook2");
+    if(n===2)unlockedRecipes.add("craftBook3");
+    if(n===3)unlockedRecipes.add("craftBook4");
+    finishTrialDimension();
+    showMessage(n===4?"All four trials conquered!":"Trial passed! The next crafting-book recipe is unlocked.");
+   }else showMessage(`Trial ${n}: ${trialKills}/${goal} defeated`);
+   renderRecipeBook();saveWorldIfPlaying();
+  }else showMessage(`${c.type} defeated!`);
+  const drops={zombie:["coalOre",1],skeleton:["bone",2],spider:["string",2],caveSpider:["string",2],creeper:["gunpowder",2],slime:["slimeball",2],enderman:["enderPearl",1],witch:["goldIngot",1],drowned:["copper",2],guardian:["prismarine",2],warden:["ancientCore",1]};
+  const d=drops[c.type];if(d)addItem(d[0],d[1]);
+ }else{
+  if(["cow","sheep","pig","chicken","deer","horse"].includes(c.type))createFoodDrop(c.group.position.x,c.group.position.y,c.group.position.z);
+  const drops={cow:["leather",1],sheep:["wool",2],pig:["rawMeat",2],chicken:["feather",2],rabbit:["leather",1],deer:["leather",2],wolf:["bone",1],bee:["honey",1],villager:["emerald",1],ironGolem:["ironIngot",3]};
+  const d=drops[c.type];if(d)addItem(d[0],d[1]);showMessage(`${c.type} dropped materials!`);
+ }
+}
+
+let dayTime=.25;
+let zombieSpawnTimer=0;
+
+function isNight(){return Math.sin(dayTime*Math.PI*2)<-.12}
+
+function creatureCollidesAt(x,feetY,z){
+ const radius=.32,height=1.7;
+ const minX=Math.floor(x-radius-.5),maxX=Math.floor(x+radius+.5);
+ const minY=Math.floor(feetY-.5),maxY=Math.floor(feetY+height-.5);
+ const minZ=Math.floor(z-radius-.5),maxZ=Math.floor(z+radius+.5);
+ for(let bx=minX;bx<=maxX;bx++)for(let by=minY;by<=maxY;by++)for(let bz=minZ;bz<=maxZ;bz++){
+  if(!getBlock(bx,by,bz))continue;
+  if(Math.abs(x-bx)<radius+.5&&Math.abs(z-bz)<radius+.5&&feetY<by+.5&&feetY+height>by-.5)return true;
+ }
+ return false;
+}
+
+function zombieHasLineOfSight(zombie){
+ const from=new THREE.Vector3(zombie.group.position.x,zombie.group.position.y+1.15,zombie.group.position.z);
+ const to=new THREE.Vector3(player.x,player.y+1.1,player.z);
+ const distance=from.distanceTo(to);
+ const steps=Math.ceil(distance/.12);
+ for(let i=1;i<steps;i++){
+  const t=i/steps;
+  const x=from.x+(to.x-from.x)*t;
+  const y=from.y+(to.y-from.y)*t;
+  const z=from.z+(to.z-from.z)*t;
+  if(getBlock(Math.floor(x),Math.floor(y),Math.floor(z)))return false;
+ }
+ return true;
+}
+
+function updateCreatures(delta){
+ for(const c of creatures){
+  if(!c.alive)continue;
+  const g=c.group,dx=player.x-g.position.x,dz=player.z-g.position.z,distance=Math.hypot(dx,dz);
+  if(hostileTypes.has(c.type)){
+   c.attackTimer-=delta;
+   const angle=Math.atan2(dx,dz);
+   if(distance<22&&distance>1.15){
+    const step=c.speed*delta;
+    if(c.type==="enderman"&&distance<7&&Math.random()<.008){
+     g.position.x=player.x+(Math.random()-.5)*8;g.position.z=player.z+(Math.random()-.5)*8;
+    }else{
+     const loX=trialActive?trialDimension.ox-5:-30,hiX=trialActive?trialDimension.ox+5:30;
+     const loZ=trialActive?trialDimension.oz-5:-30,hiZ=trialActive?trialDimension.oz+5:30;
+     const nx=THREE.MathUtils.clamp(g.position.x+Math.sin(angle)*step,loX,hiX);
+     const nz=THREE.MathUtils.clamp(g.position.z+Math.cos(angle)*step,loZ,hiZ);
+     if(!creatureCollidesAt(nx,g.position.y,g.position.z))g.position.x=nx;
+     if(!creatureCollidesAt(g.position.x,g.position.y,nz))g.position.z=nz;
+    }
+    g.rotation.y=angle;
+   }
+   const attackRange=["skeleton","witch","guardian"].includes(c.type)?8:c.type==="warden"?3:1.7;
+   if(distance<attackRange&&Math.abs(player.y-g.position.y)<3&&c.attackTimer<=0){
+    c.attackTimer=c.type==="creeper"?2.2:1.25;
+    if(c.type==="creeper"){
+     if(distance<4.5)damagePlayer(5);
+     c.health=0;defeatCreature(c);continue;
+    }
+    damagePlayer(c.type==="warden"?5:c.type==="ironGolem"?4:c.type==="spider"||c.type==="caveSpider"?3:2);
+   }
+  }else{
+   c.wanderTimer-=delta;
+   if(c.wanderTimer<=0){c.wanderTimer=2+Math.random()*4;c.direction=Math.random()*Math.PI*2;}
+   if(distance<3&&(c.type==="wolf"||c.type==="bee"))c.direction=Math.atan2(-dx,-dz);
+   const nx=g.position.x+Math.sin(c.direction)*c.speed*delta;
+   const nz=g.position.z+Math.cos(c.direction)*c.speed*delta;
+   if(!creatureCollidesAt(nx,g.position.y,g.position.z))g.position.x=nx;
+   if(!creatureCollidesAt(g.position.x,g.position.y,nz))g.position.z=nz;
+   g.rotation.y=c.direction;
+  }
+  const minX=trialActive?trialDimension.ox-5:-30,maxX=trialActive?trialDimension.ox+5:30;
+  const minZ=trialActive?trialDimension.oz-5:-30,maxZ=trialActive?trialDimension.oz+5:30;
+  g.position.x=THREE.MathUtils.clamp(g.position.x,minX,maxX);
+  g.position.z=THREE.MathUtils.clamp(g.position.z,minZ,maxZ);
+  updateCreatureGrounding(c,delta);
+ }
+ if(!trialActive){
+  zombieSpawnTimer-=delta;
+  if(zombieSpawnTimer<=0){
+   const alive=creatures.filter(c=>c.alive&&hostileTypes.has(c.type)).length;
+   if(alive<9){
+    const a=Math.random()*Math.PI*2,d=12+Math.random()*9;
+    const x=THREE.MathUtils.clamp(player.x+Math.sin(a)*d,-29,29);
+    const z=THREE.MathUtils.clamp(player.z+Math.cos(a)*d,-29,29);
+    const biome=getBiome(Math.floor(x));let type=null;
+    if(isNight())type=["zombie","zombie","skeleton","spider","creeper","witch","enderman","slime","caveSpider"][Math.floor(Math.random()*9)];
+    if(biome==="Ocean"&&Math.random()<.65)type=Math.random()<.75?"drowned":"guardian";
+    if(biome==="Snowy Mountains"&&Math.random()<.16)type="wolf";
+    if(type&&hostileTypes.has(type))createCreature(type,x,z);
+   }
+   zombieSpawnTimer=8;
+  }
+ }
+}
+
+// --------------------------------------------
+// FOOD PICKUP
+// --------------------------------------------
+
+function collectFood(){
+ for(let i=foodDrops.length-1;i>=0;i--){
+  const f=foodDrops[i];
+  if(Math.hypot(player.x-f.x,player.z-f.z)<2&&Math.abs(player.y-f.y)<3){
+   addItem("rawMeat",1);
+   scene.remove(f.mesh);
+   foodDrops.splice(i,1);
+   showMessage("Picked up raw meat!");
+   return;
+  }
+ }
+}
+
+// --------------------------------------------
+// COLLISION
+// --------------------------------------------
+
+function collidesAt(x,feetY,z){
+ const minX=Math.floor(x-PLAYER_RADIUS-.5);
+ const maxX=Math.floor(x+PLAYER_RADIUS+.5);
+ const minY=Math.floor(feetY-.5);
+ const maxY=Math.floor(feetY+PLAYER_HEIGHT-.5);
+ const minZ=Math.floor(z-PLAYER_RADIUS-.5);
+ const maxZ=Math.floor(z+PLAYER_RADIUS+.5);
+
+ for(let bx=minX;bx<=maxX;bx++){
+  for(let by=minY;by<=maxY;by++){
+   for(let bz=minZ;bz<=maxZ;bz++){
+    if(!getBlock(bx,by,bz))continue;
+    if(
+     Math.abs(x-bx)<PLAYER_RADIUS+.5&&
+     Math.abs(z-bz)<PLAYER_RADIUS+.5&&
+     feetY<by+.5&&feetY+PLAYER_HEIGHT>by-.5
+    )return true;
+   }
+  }
+ }
+ return false;
+}
+
+function blockIntersectsPlayer(x,y,z){
+ return Math.abs(player.x-x)<PLAYER_RADIUS+.5&&
+  Math.abs(player.z-z)<PLAYER_RADIUS+.5&&
+  player.y<y+.5&&player.y+PLAYER_HEIGHT>y-.5;
+}
+
+// --------------------------------------------
+// SURVIVAL
+// --------------------------------------------
+
+let hungerTimer=0;
+let regenerationTimer=0;
+let starvationTimer=0;
+
+function updateStatus(){
+ document.getElementById("healthFill").style.width=
+  ((gameMode==="creative"?20:player.health)/20*100)+"%";
+ document.getElementById("hungerFill").style.width=
+  ((gameMode==="creative"?20:player.hunger)/20*100)+"%";
+}
+
+function damagePlayer(amount){
+ if(gameMode==="creative"||!gameStarted)return;
+ player.health=Math.max(0,player.health-amount);
+ updateStatus();
+
+ if(player.health<=0){
+  player.health=20;
+  player.hunger=Math.max(8,player.hunger);
+  if(trialActive&&trialDimension){player.x=trialDimension.ox;player.z=trialDimension.oz;player.y=1.5;}else{player.x=0;player.z=8;player.y=terrainHeight(0,8)-.5;}
+  player.velocityY=0;
+  showMessage("You were defeated! You respawned.");
+ }else{
+  showMessage("You took damage!");
+ }
+}
+
+function updateSurvival(delta){
+ if(!gameStarted||gameMode!=="survival")return;
+
+ hungerTimer+=delta;
+ regenerationTimer+=delta;
+ starvationTimer+=delta;
+
+ if(hungerTimer>=12){
+  hungerTimer=0;
+  player.hunger=Math.max(0,player.hunger-1);
+  updateStatus();
+ }
+
+ if(player.hunger>=16&&player.health<20&&regenerationTimer>=5){
+  regenerationTimer=0;
+  player.health=Math.min(20,player.health+1);
+  player.hunger=Math.max(0,player.hunger-1);
+  updateStatus();
+ }
+
+ if(player.hunger<=0&&starvationTimer>=5){
+  starvationTimer=0;
+  damagePlayer(1);
+ }
+}
+
+// --------------------------------------------
+// INPUT
+// --------------------------------------------
+
+const keys={};
+
+window.addEventListener("keydown",event=>{
+ if(event.code==="Escape"&&inventoryOpen){event.preventDefault();closeInventory();return;}
+ if(event.code==="KeyE"&&gameStarted){
+  event.preventDefault();
+  if(inventoryOpen)closeInventory();
+  else if(locked)openInventory();
+  return;
+ }
+
+ if(inventoryOpen)return;
+
+ keys[event.code]=true;
+
+ if(event.code.startsWith("Digit")){
+  const n=Number(event.code.slice(5));
+  if(n>=1&&n<=9)selectSlot(n-1);
+ }
+
+ if(event.code==="Escape"&&locked){
+  // Pointer lock change opens pause menu.
+ }
+
+ if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.code)){
+  event.preventDefault();
+ }
+});
+
+window.addEventListener("keyup",event=>{keys[event.code]=false});
+
+// --------------------------------------------
+// MENUS AND POINTER LOCK
+// --------------------------------------------
+
+let locked=false;
+const screen=document.getElementById("screen");
+
+function showStartMenu(){
+ screen.classList.remove("hidden");
+ document.getElementById("menuTitle").textContent="Choose your adventure";
+ document.getElementById("modeButtons").style.display="grid";
+ document.getElementById("pauseButtons").style.display="none";
+}
+
+function showPauseMenu(){
+ screen.classList.remove("hidden");
+ document.getElementById("menuTitle").textContent="Game paused";
+ document.getElementById("modeButtons").style.display="none";
+ document.getElementById("pauseButtons").style.display="block";
+}
+
+function startGame(mode){
+ gameMode=mode;
+ gameStarted=true;
+ player.health=20;
+ player.hunger=20;
+ document.getElementById("modeLabel").textContent=mode.toUpperCase();
+ updateStatus();
+ renderHotbar();
+ renderer.domElement.requestPointerLock();
+}
+
+function createNewWorld(mode){
+  localStorage.removeItem(SAVE_KEY);
+  savedData=null;updateSaveButtons();
+  world.clear();
+  generateTerrain();generateTrees();generateStructures();rebuildWorld();
+  for(const c of creatures) scene.remove(c.group);
+  creatures.length=0;
+  for(const f of foodDrops) scene.remove(f.mesh);
+  foodDrops.length=0;
+  spawnAnimals();
+  Object.assign(player,{x:0,y:terrainHeight(0,8)-.5,z:8,velocityY:0,yaw:0,pitch:0,health:20,hunger:20,grounded:true});
+  for(const type of itemList) inventory[type]=0;
+  inventory.craftBook1=1;
+  craftLevel=1;trialPassed=false;trialActive=false;trialKills=0;trialCompleted=0;trialDimension=null;trialHiddenCreatures=[];craftCells=Array(4).fill(null);unlockedRecipes=new Set(["planks"]);
+  for(const type of Object.keys(toolDurability)) delete toolDurability[type];
+  hotbarTypes.fill(null);
+  selectedSlot=0;
+  renderHotbar();
+  dayTime=.25;
+  startGame(mode);
+}
+document.getElementById("fullscreenButton").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){console.warn("Fullscreen unavailable",e);}});
+document.getElementById("qualityButton").textContent="QUALITY: "+quality.toUpperCase();
+document.getElementById("qualityButton").addEventListener("click",()=>{const order=["auto","low","med","high"];quality=order[(order.indexOf(quality)+1)%order.length];const u=new URL(location.href);if(quality==='auto')u.searchParams.delete('res');else u.searchParams.set('res',quality);location.href=u.href;});
+document.getElementById("survivalButton").addEventListener("click",()=>createNewWorld("survival"));
+document.getElementById("creativeButton").addEventListener("click",()=>createNewWorld("creative"));
+document.getElementById("resumeButton").addEventListener("click",()=>renderer.domElement.requestPointerLock());
+
+document.getElementById("backButton").addEventListener("click",()=>{
+  saveWorld();
+ gameStarted=false;
+ document.exitPointerLock();
+ showStartMenu();
+});
+
+document.addEventListener("pointerlockchange",()=>{
+ locked=document.pointerLockElement===renderer.domElement;
+
+ if(locked){
+  screen.classList.add("hidden");
+  document.getElementById("hud").style.display="block";
+ }else{
+  document.getElementById("hud").style.display="none";
+  for(const k in keys)keys[k]=false;
+
+  if(gameStarted&&!inventoryOpen){saveWorld();showPauseMenu();}
+  else if(!gameStarted)showStartMenu();
+ }
+});
+
+// --------------------------------------------
+// MOUSE LOOK
+// --------------------------------------------
+
+document.addEventListener("mousemove",event=>{
+ if(!locked)return;
+ player.yaw-=event.movementX*.002;
+ player.pitch-=event.movementY*.002;
+ player.pitch=THREE.MathUtils.clamp(player.pitch,-1.5,1.5);
+ camera.rotation.order="YXZ";
+ camera.rotation.set(player.pitch,player.yaw,0);
+});
+
+// --------------------------------------------
+// TARGETING
+// --------------------------------------------
+
+const targetOutline=new THREE.LineSegments(
+ new THREE.EdgesGeometry(new THREE.BoxGeometry(1.012,1.012,1.012)),
+ new THREE.LineBasicMaterial({color:0xffffff})
+);
+targetOutline.visible=false;
+scene.add(targetOutline);
+
+const raycaster=new THREE.Raycaster();
+raycaster.far=6;
+
+let currentTarget=null;
+let currentCreatureTarget=null;
+
+function getTargetBlock(){
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hits=raycaster.intersectObjects(Object.values(worldMeshes),false);
+ if(!hits.length)return null;
+
+ const hit=hits[0];
+ if(hit.instanceId===undefined)return null;
+
+ const block=hit.object.userData.blocks[hit.instanceId];
+ if(!block)return null;
+
+ return {block,normal:hit.face.normal.clone()};
+}
+
+function getTargetCreature(){
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const groups=creatures.filter(c=>c.alive).map(c=>c.group);
+ const hits=raycaster.intersectObjects(groups,true);
+ if(!hits.length||hits[0].distance>4)return null;
+
+ let object=hits[0].object;
+ while(object.parent&&!groups.includes(object))object=object.parent;
+ return creatures.find(c=>c.group===object)||null;
+}
+
+function updateTarget(){
+ if(!locked){
+  currentTarget=null;
+  currentCreatureTarget=null;
+  targetOutline.visible=false;
+  return;
+ }
+
+ currentTarget=getTargetBlock();
+ currentCreatureTarget=getTargetCreature();
+
+ if(!currentTarget){
+  targetOutline.visible=false;
+  return;
+ }
+
+ const b=currentTarget.block;
+ targetOutline.position.set(b.x,b.y,b.z);
+ targetOutline.visible=true;
+}
+
+// --------------------------------------------
+// MINING
+// --------------------------------------------
+
+function damageTool(type,amount=1){
+ if(!itemTypes[type]||gameMode==="creative")return;
+ const info=itemTypes[type];
+ toolDurability[type]=(toolDurability[type]??info.maxDurability)-amount;
+ if(toolDurability[type]<=0){
+  inventory[type]=Math.max(0,(inventory[type]||0)-1);
+  delete toolDurability[type];
+  for(let i=0;i<hotbarTypes.length;i++)if(hotbarTypes[i]===type)hotbarTypes[i]=null;
+  showMessage(`${info.name} broke!`);
+ }
+ renderHotbar();if(inventoryOpen)renderInventory();
+}
+function bestAvailableTool(kind){
+ if(gameMode==="creative")return null;
+ return Object.keys(itemTypes)
+  .filter(type=>itemTypes[type].tool===kind&&(inventory[type]||0)>0&&(toolDurability[type]??itemTypes[type].maxDurability)>0)
+  .sort((a,b)=>{
+   const A=itemTypes[a],B=itemTypes[b];
+   return (B.tier-A.tier)||(B.speed-A.speed)||((toolDurability[b]??B.maxDurability)-(toolDurability[a]??A.maxDurability));
+  })[0]||null;
+}
+function mineBlock(){
+ if(!locked||!currentTarget)return;
+ const b=currentTarget.block;
+ let required=null;
+ if(["stone","coalOre","ironOre","goldOre","diamondOre","stoneBricks"].includes(b.type))required="pickaxe";
+ else if(b.type==="wood")required="axe";
+ else if(["dirt","sand","snow"].includes(b.type))required="shovel";
+ const toolType=required?bestAvailableTool(required):null;
+ const tool=toolType?itemTypes[toolType]:null;
+ if(required==="pickaxe"&&!tool&&gameMode!=="creative"&&craftLevel>=2){
+  showMessage("You need a pickaxe. Craft one and it will be equipped automatically.");return;
+ }
+ if(b.type==="ironOre"&&tool&&tool.tier<2){showMessage("You need a stone-tier pickaxe or better.");return;}
+ if(b.type==="goldOre"&&tool&&tool.tier<3){showMessage("You need an iron-tier pickaxe or better.");return;}
+ if(b.type==="diamondOre"&&tool&&tool.tier<3){showMessage("You need an iron-tier pickaxe or better.");return;}
+ if(!removeBlock(b.x,b.y,b.z))return;
+ if(b.type==="coalOre")addItem("coalOre",1);
+ else if(b.type==="ironOre")addItem("ironOre",1);
+ else if(b.type==="goldOre")addItem("goldOre",1);
+ else if(b.type==="diamondOre")addItem("diamondOre",1);
+ else addItem(b.type,1);
+ if(gameMode!=="creative")discoverRecipes(b.type);
+ if(toolType)damageTool(toolType,1);
+ if(toolType&&tool)showMessage(`${tool.name} used automatically.`);
+ rebuildWorld();currentTarget=null;targetOutline.visible=false;
+}
+
+// --------------------------------------------
+// PLACING
+// --------------------------------------------
+
+function placeBlock(){
+ if(!locked||!currentTarget)return;
+
+ const b=currentTarget.block;
+ const n=currentTarget.normal;
+
+ const x=b.x+Math.round(n.x);
+ const y=b.y+Math.round(n.y);
+ const z=b.z+Math.round(n.z);
+
+ if(getBlock(x,y,z)||blockIntersectsPlayer(x,y,z))return;
+
+ const type=hotbarTypes[selectedSlot];
+ if(!type||!blockTypes[type]){showMessage("Choose a block for this hotbar slot in your inventory.");return;}
+ if(!useItem(type,1))return;
+
+ addBlock(type,x,y,z);
+ rebuildWorld();
+ currentTarget=null;
+ targetOutline.visible=false;
+}
+
+// --------------------------------------------
+// COMBAT
+// --------------------------------------------
+
+function attackCreature(){
+ if(!currentCreatureTarget){
+  mineBlock();
+  return;
+ }
+
+ if(player.attackCooldown>0)return;
+ player.attackCooldown=.45;
+ const selected=hotbarTypes[selectedSlot];
+ const weapon=itemTypes[selected];
+ if(trialActive&&trialCompleted===0&&weapon&&weapon.tool){showMessage("The first trial allows bare hands only!");return;}
+ const bowShot=weapon&&weapon.tool==="bow"&&inventory.arrows>0;
+ if(bowShot&&gameMode!=="creative")inventory.arrows--;
+ const damage=trialActive&&trialCompleted===0?2:(weapon&&(weapon.tool==="sword"||weapon.tool==="axe"||weapon.tool==="bow")?weapon.damage:2);
+ currentCreatureTarget.health-=damage;
+ if(!(trialActive&&trialCompleted===0)&&weapon&&(weapon.tool==="sword"||weapon.tool==="axe"||bowShot))damageTool(selected,1);
+
+ if(currentCreatureTarget.health<=0)defeatCreature(currentCreatureTarget);
+ else showMessage("Hit creature!");
+}
+
+document.addEventListener("contextmenu",e=>e.preventDefault());
+
+// Hold-to-mine and hold-to-place controls.
+const mouseHeld={left:false,right:false};
+let leftRepeatTimer=0,rightRepeatTimer=0;
+const MINE_REPEAT_SECONDS=.18;
+const PLACE_REPEAT_SECONDS=.18;
+
+document.addEventListener("mousedown",event=>{
+ if(!locked)return;
+ if(event.button===0){
+  mouseHeld.left=true;leftRepeatTimer=MINE_REPEAT_SECONDS;
+  attackCreature();
+ }
+ if(event.button===2){
+  mouseHeld.right=true;rightRepeatTimer=PLACE_REPEAT_SECONDS;
+  placeBlock();
+ }
+});
+window.addEventListener("mouseup",event=>{
+ if(event.button===0)mouseHeld.left=false;
+ if(event.button===2)mouseHeld.right=false;
+});
+window.addEventListener("blur",()=>{mouseHeld.left=false;mouseHeld.right=false;});
+
+document.addEventListener("pointerlockchange",()=>{
+ if(!document.pointerLockElement){mouseHeld.left=false;mouseHeld.right=false;}
+});
+
+function updateHeldMouseActions(delta){
+ if(!locked)return;
+ if(mouseHeld.left){
+  leftRepeatTimer-=delta;
+  if(leftRepeatTimer<=0){attackCreature();leftRepeatTimer=MINE_REPEAT_SECONDS;}
+ }
+ if(mouseHeld.right){
+  rightRepeatTimer-=delta;
+  if(rightRepeatTimer<=0){placeBlock();rightRepeatTimer=PLACE_REPEAT_SECONDS;}
+ }
+}
+
+// --------------------------------------------
+// MOVEMENT
+// --------------------------------------------
+
+function updatePlayer(delta){
+ if(!locked)return;
+
+ let forward=0,sideways=0;
+ if(keys.KeyW)forward++;
+ if(keys.KeyS)forward--;
+ if(keys.KeyD)sideways++;
+ if(keys.KeyA)sideways--;
+
+ const direction=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+ const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));
+ const movement=new THREE.Vector3();
+
+ movement.addScaledVector(direction,forward);
+ movement.addScaledVector(right,sideways);
+ if(movement.lengthSq()>0)movement.normalize();
+
+ const movementLimit=trialActive?5:31;
+ const centerX=trialActive?trialDimension.ox:0,centerZ=trialActive?trialDimension.oz:0;
+ const nextX=THREE.MathUtils.clamp(player.x+movement.x*player.speed*delta,centerX-movementLimit,centerX+movementLimit);
+ const nextZ=THREE.MathUtils.clamp(player.z+movement.z*player.speed*delta,centerZ-movementLimit,centerZ+movementLimit);
+
+ if(!collidesAt(nextX,player.y,player.z))player.x=nextX;
+ if(!collidesAt(player.x,player.y,nextZ))player.z=nextZ;
+
+ if(keys.Space&&player.grounded){
+  player.velocityY=player.jumpPower;
+  player.grounded=false;
+ }
+
+ player.velocityY-=GRAVITY*delta;
+ const nextY=player.y+player.velocityY*delta;
+
+ if(player.velocityY>0){
+  if(collidesAt(player.x,nextY,player.z))player.velocityY=0;
+  else player.y=nextY;
+ }else{
+  if(nextY<=-3){
+   player.y=-3;
+   player.velocityY=0;
+   player.grounded=true;
+  }else if(collidesAt(player.x,nextY,player.z)){
+   player.velocityY=0;
+   player.grounded=true;
+  }else{
+   player.y=nextY;
+   player.grounded=false;
+  }
+ }
+
+ camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);
+ player.attackCooldown=Math.max(0,player.attackCooldown-delta);
+}
+
+// --------------------------------------------
+// PICK UP DROPPED FOOD
+// --------------------------------------------
+
+function updateFoodPickups(){
+ for(let i=foodDrops.length-1;i>=0;i--){
+  const f=foodDrops[i];
+  if(Math.hypot(player.x-f.x,player.z-f.z)<1.5&&Math.abs(player.y-f.y)<3){
+   addItem("rawMeat",1);
+   scene.remove(f.mesh);
+   foodDrops.splice(i,1);
+   showMessage("Picked up raw meat!");
+  }
+ }
+}
+
+// --------------------------------------------
+// DAY / NIGHT
+// --------------------------------------------
+
+function updateDayNight(delta){
+ dayTime+=delta*.006;
+ if(dayTime>=1)dayTime=0;
+
+ const angle=dayTime*Math.PI*2;
+ const sunHeight=Math.sin(angle);
+
+ sunlight.position.set(Math.cos(angle)*35,sunHeight*45,15);
+
+ const daylight=THREE.MathUtils.clamp((sunHeight+.15)/.8,.12,1);
+ sunlight.intensity=.15+daylight*2.1;
+ hemisphere.intensity=.35+daylight*1.5;
+
+ const sky=new THREE.Color(0x101a35).lerp(new THREE.Color(0x91c9ef),daylight);
+ scene.background.copy(sky);
+ scene.fog.color.copy(sky);
+}
+
+// --------------------------------------------
+// UI MESSAGES
+// --------------------------------------------
+
+let messageTimeout;
+
+function showMessage(text){
+ const el=document.getElementById("message");
+ el.textContent=text;
+ el.classList.add("visible");
+ clearTimeout(messageTimeout);
+ messageTimeout=setTimeout(()=>el.classList.remove("visible"),1800);
+}
+
+// --------------------------------------------
+// BIOME DISPLAY
+// --------------------------------------------
+
+function updateBiome(){
+ document.getElementById("biomeLabel").textContent=
+  "Biome: "+getBiome(Math.floor(player.x));
+
+ document.getElementById("coordinates").textContent=
+  `X: ${Math.floor(player.x)} | Y: ${Math.floor(player.y)} | Z: ${Math.floor(player.z)}`;
+}
+
+// --------------------------------------------
+// RESIZE
+// --------------------------------------------
+
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+});
+
+// --------------------------------------------
+// GAME LOOP
+// --------------------------------------------
+
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const delta=Math.min(clock.getDelta(),.05);
+
+ updatePlayer(delta);
+ updateTarget();
+ updateHeldMouseActions(delta);
+ updateCreatures(delta);
+ updateFoodPickups();
+ updateSurvival(delta);
+ updateBiome();
+ updateDayNight(delta);
+
+ renderer.render(scene,camera);
+}
+
+renderHotbar();
+updateStatus();
+updateSaveButtons();
+setInterval(saveWorld,15000);
+window.addEventListener("beforeunload",saveWorld);
+animate();
+window.dispatchEvent(new Event("blockbound-ready"));
+
+</script>
+</body>
+</html>
