@@ -256,7 +256,7 @@ const blockTypes = {
  lever:{name:"Lever",emoji:"🕹️",color:0x777777},pressurePlate:{name:"Pressure Plate",emoji:"⬜",color:0x999999},
  redstoneWire:{name:"Redstone Wire",emoji:"🔴",color:0xb52b2b},portalFrame:{name:"Portal Frame",emoji:"🟪",color:0x294d43},
  netherPortal:{name:"Nether Portal",emoji:"🟣",color:0x6739a8},endPortal:{name:"End Portal",emoji:"🟪",color:0x17132b},
- copperOre:{name:"Copper Ore",emoji:"🟠",color:0xb86f45},crystalOre:{name:"Crystal Ore",emoji:"💎",color:0x8e75e8}
+ copperOre:{name:"Copper Ore",emoji:"🟠",color:0xb86f45},crystalOre:{name:"Crystal Ore",emoji:"💎",color:0x8e75e8},water:{name:"Water",emoji:"🌊",color:0x369ac5}
 };
 
 // Tools and weapons are inventory items, not placeable blocks.
@@ -293,7 +293,7 @@ const isKnownItem=type=>!!(blockTypes[type]||itemTypes[type]);
 
 const materials = {};
 for(const type in blockTypes){
- materials[type] = new THREE.MeshStandardMaterial({color:blockTypes[type].color,roughness:1});
+ materials[type] = type==="water" ? new THREE.MeshStandardMaterial({color:blockTypes[type].color,transparent:true,opacity:.62,roughness:.2,depthWrite:false}) : new THREE.MeshStandardMaterial({color:blockTypes[type].color,roughness:1});
 }
 
 const cubeGeometry = new THREE.BoxGeometry(1,1,1);
@@ -470,6 +470,8 @@ function generateChunk(chunkX,chunkZ){
     else type=oreAt(x,y,z);
     addBlock(type,x,y,z);
    }
+   const river=Math.abs(Math.sin((x+z*.42)*.035)+Math.sin((z-x*.27)*.025));
+   if(biome==="Ocean"||river<.105){for(let wy=height;wy<=2;wy++)if(!getBlock(x,wy,z))addBlock("water",x,wy,z);}
   }
  }
  // Trees are placed from coordinate-based rules, so the same world
