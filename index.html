@@ -312,27 +312,27 @@ function removeBlock(x,y,z){return world.delete(key(x,y,z))}
 // --------------------------------------------
 
 function getBiome(x,z=0){
- // Broad, repeating biome regions make the world continue in every direction.
- const region=Math.floor((x+Math.sin(z*.018)*28)/64);
- const biomes=["Plains","Forest","Snowy Mountains","Desert","Ocean"];
+ // Large coordinate-driven regions keep biome selection stable across chunk borders.
+ const region=Math.floor((x+Math.sin(z*.018)*28)/48);
+ const biomes=["Plains","Forest","Snowy Mountains","Desert","Ocean","Jungle","Swamp","Taiga","Badlands","Mushroom Island"];
  return biomes[((region%biomes.length)+biomes.length)%biomes.length];
 }
 
 function terrainHeight(x,z){
  const biome=getBiome(x,z);
- if(biome==="Ocean") return 2;
-
- let h=4+
-  Math.sin(x*.17)*1.5+
-  Math.cos(z*.15)*1.5+
-  Math.sin((x+z)*.09)*1.2+
-  Math.cos((x-z)*.06);
-
- if(biome==="Snowy Mountains") h+=3+Math.sin(z*.28)*1.5;
- if(biome==="Desert") h+=Math.sin(z*.12)*1.3;
- if(biome==="Forest") h+=Math.sin(x*.12)*1.2;
-
- return Math.max(2,Math.floor(h));
+ const river=Math.abs(Math.sin((x+z*.42)*.035)+Math.sin((z-x*.27)*.025));
+ if(biome==="Ocean")return 1;
+ let h=4+Math.sin(x*.17)*1.5+Math.cos(z*.15)*1.5+Math.sin((x+z)*.09)*1.2+Math.cos((x-z)*.06);
+ if(biome==="Snowy Mountains")h+=4+Math.sin(z*.28)*2.1;
+ if(biome==="Desert")h+=Math.sin(z*.12)*1.3;
+ if(biome==="Forest")h+=Math.sin(x*.12)*1.2;
+ if(biome==="Jungle")h+=Math.sin(x*.13)*1.7+1.5;
+ if(biome==="Swamp")h-=1.4;
+ if(biome==="Taiga")h+=1+Math.sin(z*.2);
+ if(biome==="Badlands")h+=2+Math.abs(Math.sin(z*.18))*2;
+ if(biome==="Mushroom Island")h+=Math.sin(x*.2)*.8;
+ if(river<.105&&biome!=="Ocean")h=Math.min(h,2.4);
+ return Math.max(1,Math.floor(h));
 }
 
 // Deterministic pseudo-random value for terrain features.
@@ -459,7 +459,9 @@ function generateChunk(chunkX,chunkZ){
    const height=terrainHeight(x,z);
    let surface="grass";
    if(biome==="Desert"||biome==="Ocean")surface="sand";
-   if(biome==="Snowy Mountains")surface="snow";
+   if(biome==="Snowy Mountains"||biome==="Taiga")surface="snow";
+   if(biome==="Badlands")surface="sand";
+   if(biome==="Mushroom Island")surface="grass";
    for(let y=-4;y<height;y++){
     if(isCave(x,y,z,height))continue;
     let type="stone";
@@ -477,7 +479,7 @@ function generateChunk(chunkX,chunkZ){
   for(let z=startZ;z<endZ;z++){
    if(((z%7)+7)%7!==0)continue;
    const biome=getBiome(x,z);
-   if((biome==="Forest"||biome==="Plains")&&hashNoise(x,0,z)>.35)generateTree(x,z);
+   if((["Forest","Plains","Jungle","Taiga","Swamp"].includes(biome))&&hashNoise(x,0,z)>(biome==="Jungle"?.12:.35))generateTree(x,z);
   }
  }
 }
