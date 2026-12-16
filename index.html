@@ -248,7 +248,15 @@ const blockTypes = {
  goldOre:{name:"Gold Ore",emoji:"🟡",color:0xe6b936},
  diamondOre:{name:"Diamond Ore",emoji:"💎",color:0x43d5d0},
  planks:{name:"Planks",emoji:"🪚",color:0xb68148},
- stoneBricks:{name:"Stone Bricks",emoji:"🧱",color:0x707b80}
+ stoneBricks:{name:"Stone Bricks",emoji:"🧱",color:0x707b80},
+ farmland:{name:"Farmland",emoji:"🟫",color:0x765033},wheatCrop:{name:"Wheat Crop",emoji:"🌾",color:0x83b944},
+ glass:{name:"Glass",emoji:"🪟",color:0xb9e8ef},door:{name:"Door",emoji:"🚪",color:0x9a683b},
+ fence:{name:"Fence",emoji:"🪵",color:0x9a683b},stairs:{name:"Stairs",emoji:"🪜",color:0x9a683b},
+ slab:{name:"Slab",emoji:"🟫",color:0x9a683b},bed:{name:"Bed",emoji:"🛏️",color:0xc94b55},
+ lever:{name:"Lever",emoji:"🕹️",color:0x777777},pressurePlate:{name:"Pressure Plate",emoji:"⬜",color:0x999999},
+ redstoneWire:{name:"Redstone Wire",emoji:"🔴",color:0xb52b2b},portalFrame:{name:"Portal Frame",emoji:"🟪",color:0x294d43},
+ netherPortal:{name:"Nether Portal",emoji:"🟣",color:0x6739a8},endPortal:{name:"End Portal",emoji:"🟪",color:0x17132b},
+ copperOre:{name:"Copper Ore",emoji:"🟠",color:0xb86f45},crystalOre:{name:"Crystal Ore",emoji:"💎",color:0x8e75e8}
 };
 
 // Tools and weapons are inventory items, not placeable blocks.
@@ -570,6 +578,7 @@ let selectedSlot=0;
 const hotbarTypes=Array(9).fill(null);
 
 const inventory={
+ wheatSeeds:0,wheat:0,bread:0,experience:0,totem:0,bossKey:0,blueprint:0,
  grass:0,dirt:0,stone:0,wood:0,leaves:0,sand:0,snow:0,
  coalOre:0,ironOre:0,goldOre:0,diamondOre:0,
  planks:0,stoneBricks:0,torches:0,rawMeat:0,cookedFood:0,chest:0,
@@ -597,7 +606,7 @@ function updateSaveButtons(){
 function saveWorld(){
   if(!gameStarted||trialActive)return;
   const data={
-    version:14,mode:gameMode,toolDurability:{...toolDurability},world:Array.from(world.values()),hotbar:[...hotbarTypes],inventoryOrder:[...inventoryOrder],selectedSlot,
+    version:20,mode:gameMode,blockboundStats:{...blockboundStats},blockboundAchievements:[...blockboundAchievements],worldDimension,equippedArmor,toolDurability:{...toolDurability},world:Array.from(world.values()),hotbar:[...hotbarTypes],inventoryOrder:[...inventoryOrder],selectedSlot,
     progression:{level:craftLevel,unlocked:[...unlockedRecipes],trialPassed,trialActive:false,trialKills:0,trialCompleted,craftCells:[...craftCells]},
     player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger},
     inventory:{...inventory},dayTime
@@ -621,6 +630,9 @@ function continueSavedWorld(){
     }
   }
   if(savedData.player) Object.assign(player,savedData.player);
+  if(savedData.blockboundStats)Object.assign(blockboundStats,savedData.blockboundStats);
+  if(Array.isArray(savedData.blockboundAchievements))savedData.blockboundAchievements.forEach(x=>blockboundAchievements.add(x));
+  if(savedData.worldDimension)worldDimension=savedData.worldDimension;if(savedData.equippedArmor)equippedArmor=savedData.equippedArmor;
   ensureChunksAround(player.x,player.z,CHUNK_RADIUS);
   if(savedData.inventory) for(const type of itemList)
     if(Number.isFinite(savedData.inventory[type])) inventory[type]=savedData.inventory[type];
@@ -804,6 +816,20 @@ let trialDimension=null,trialHiddenCreatures=[];
 let craftCells=Array(4).fill(null);
 let unlockedRecipes=new Set(["planks"]);
 let recipeDefinitions={
+ wheatSeeds:{name:"Wheat Seeds",out:"wheatSeeds",amount:3,needs:{leaves:1},discover:["leaves"],level:1},
+ bread:{name:"Bread",out:"bread",amount:1,needs:{wheat:3},discover:["wheat"],level:1},
+ farmland:{name:"Farmland",out:"farmland",amount:2,needs:{dirt:2},discover:["dirt"],level:1},
+ wheatCrop:{name:"Plant Wheat",out:"wheatCrop",amount:1,needs:{wheatSeeds:1},discover:["wheatSeeds"],level:1},
+ glass:{name:"Glass",out:"glass",amount:2,needs:{sand:2,coalOre:1},discover:["sand","coalOre"],level:2},
+ door:{name:"Door",out:"door",amount:1,needs:{planks:6},discover:["planks"],level:2},
+ fence:{name:"Fence",out:"fence",amount:4,needs:{planks:4,sticks:2},discover:["planks","sticks"],level:2},
+ stairs:{name:"Stairs",out:"stairs",amount:4,needs:{planks:6},discover:["planks"],level:2},
+ slab:{name:"Slab",out:"slab",amount:6,needs:{planks:3},discover:["planks"],level:2},
+ bed:{name:"Bed",out:"bed",amount:1,needs:{wool:3,planks:3},discover:["wool","planks"],level:2},
+ lever:{name:"Lever",out:"lever",amount:1,needs:{stone:1,sticks:1},discover:["stone","sticks"],level:2},
+ pressurePlate:{name:"Pressure Plate",out:"pressurePlate",amount:2,needs:{planks:2},discover:["planks"],level:2},
+ redstoneWire:{name:"Redstone Wire",out:"redstoneWire",amount:4,needs:{copper:2,coalOre:1},discover:["copper","coalOre"],level:3},
+ portalFrame:{name:"Portal Frame",out:"portalFrame",amount:4,needs:{stoneBricks:4,diamondOre:1},discover:["stoneBricks","diamondOre"],level:4},
  planks:{name:"Planks",out:"planks",amount:4,needs:{wood:1},discover:["wood"],level:1},
  sticks:{name:"Sticks",out:"sticks",amount:4,needs:{planks:2},discover:["planks"],level:1},
  stoneBricks:{name:"Stone Bricks",out:"stoneBricks",amount:2,needs:{stone:2},discover:["stone"],level:1},
@@ -1878,9 +1904,37 @@ window.addEventListener("resize",()=>{
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 });
 
-// --------------------------------------------
-// GAME LOOP
-// --------------------------------------------
+// BLOCKBOUND 2.0 SYSTEMS
+const blockboundStats={blocksMined:0,blocksPlaced:0,mobsDefeated:0,cropsHarvested:0,bossesDefeated:0};
+const blockboundAchievements=new Set(),cropTimers=new Map();
+let equippedArmor=null,worldDimension="Overworld",dimensionReturn=null,bossSpawned=false;
+const baseBiome=getBiome,baseHeight=terrainHeight;
+getBiome=function(x,z=0){
+ const i=Math.floor((x+Math.sin(z*.018)*28)/64),names=["Plains","Forest","Snowy Mountains","Desert","Ocean","Jungle","Swamp","Taiga","Badlands","Mushroom Island"];
+ const b=names[((i%names.length)+names.length)%names.length];
+ return Math.abs(Math.sin((x+z*.72)*.035)+Math.sin((z-x*.41)*.027))<.075&&b!=="Ocean"?"River":b;
+};
+terrainHeight=function(x,z){const b=getBiome(x,z),h=baseHeight(x,z);if(b==="River")return Math.min(2,h);if(b==="Swamp")return Math.max(2,h-1);if(b==="Jungle")return h+Math.floor(Math.sin(x*.27+z*.18)*2);if(b==="Taiga")return h+Math.floor(Math.cos(z*.21)*1.5);if(b==="Badlands")return h+Math.floor(Math.abs(Math.sin(x*.12)*4));if(b==="Mushroom Island")return h+1;return h;};
+for(const t in blockTypes)if(!materials[t])materials[t]=new THREE.MeshStandardMaterial({color:blockTypes[t].color,roughness:1});
+function achievement(id,label){if(blockboundAchievements.has(id))return;blockboundAchievements.add(id);addItem("experience",5);showMessage("Achievement: "+label);}
+function plantCrop(x,y,z){if(!useItem("wheatSeeds",1))return false;addBlock("farmland",x,y,z);addBlock("wheatCrop",x,y+1,z);cropTimers.set(key(x,y+1,z),0);rebuildWorld();return true;}
+function tickCrops(dt){for(const [k,t] of cropTimers){const p=k.split(",").map(Number);if(!getBlock(p[0],p[1],p[2])){cropTimers.delete(k);continue;}cropTimers.set(k,Math.min(45,t+dt));}}
+function harvestCrop(b){const k=key(b.x,b.y,b.z);if((cropTimers.get(k)||0)<45){showMessage("Crop is still growing.");return;}removeBlock(b.x,b.y,b.z);cropTimers.delete(k);addItem("wheat",2+Math.floor(Math.random()*3));addItem("wheatSeeds",1);blockboundStats.cropsHarvested++;achievement("harvest","A New Harvest");rebuildWorld();}
+function breedAnimals(){const food=["wheat","wheatSeeds","bread"].find(x=>inventory[x]>0),near=creatures.filter(c=>c.alive&&["cow","sheep","pig","chicken","deer","horse"].includes(c.type)&&Math.hypot(c.group.position.x-player.x,c.group.position.z-player.z)<5),a=near.find((c,i)=>near.slice(i+1).some(d=>d.type===c.type));if(!food||!a){showMessage("Bring wheat or seeds near two animals of the same kind.");return;}const b=near.find(c=>c!==a&&c.type===a.type);useItem(food,1);createCreature(a.type,(a.group.position.x+b.group.position.x)/2+1,(a.group.position.z+b.group.position.z)/2+1);showMessage("Animals bred!");achievement("breeder","The Circle of Life");}
+function villagerTrade(){if(!creatures.some(c=>c.alive&&c.type==="villager"&&Math.hypot(c.group.position.x-player.x,c.group.position.z-player.z)<4)){showMessage("Find a villager to trade.");return;}if(useItem("wheat",8)){addItem("emerald",1);showMessage("8 wheat traded for an emerald.");}else if(useItem("coalOre",6)){addItem("emerald",1);showMessage("6 coal traded for an emerald.");}else if(useItem("emerald",1)){addItem("bread",4);showMessage("Emerald traded for bread.");}else showMessage("Trade 8 wheat or 6 coal for an emerald, or 1 emerald for bread.");}
+const baseDamagePlayer=damagePlayer;
+damagePlayer=function(n){if(equippedArmor==="diamondArmor")n*=.35;else if(equippedArmor==="ironArmor")n*=.6;baseDamagePlayer(Math.max(1,Math.ceil(n)));};
+const baseMineBlock=mineBlock;
+mineBlock=function(){if(currentTarget&&currentTarget.block.type==="wheatCrop"){harvestCrop(currentTarget.block);currentTarget=null;targetOutline.visible=false;return;}baseMineBlock();blockboundStats.blocksMined++;if(blockboundStats.blocksMined>=100)achievement("miner","Stone Age");};
+const basePlaceBlock=placeBlock;
+placeBlock=function(){if(!currentTarget)return;const b=currentTarget.block,n=currentTarget.normal;if(hotbarTypes[selectedSlot]==="wheatCrop"){plantCrop(b.x+Math.round(n.x),b.y+Math.round(n.y),b.z+Math.round(n.z));return;}basePlaceBlock();blockboundStats.blocksPlaced++;if(blockboundStats.blocksPlaced>=50)achievement("builder","Builder");};
+function equipArmor(){if(inventory.diamondArmor>0){equippedArmor="diamondArmor";showMessage("Diamond armor equipped.");}else if(inventory.ironArmor>0){equippedArmor="ironArmor";showMessage("Iron armor equipped.");}else showMessage("Craft armor first.");}
+function travelDimension(name){if(trialActive)return;if(name==="Overworld"){if(dimensionReturn)Object.assign(player,dimensionReturn);dimensionReturn=null;}else{if(worldDimension==="Overworld")dimensionReturn={x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch};player.x=0;player.z=0;player.y=8;}worldDimension=name;ensureChunksAround(player.x,player.z,CHUNK_RADIUS);rebuildWorld();if(name==="End"&&!bossSpawned){createCreature("warden",player.x+8,player.z+8);bossSpawned=true;showMessage("The Ender Warden has awakened!");}else showMessage("Entered "+name+".");}
+window.addEventListener("keydown",e=>{if(e.repeat||inventoryOpen||!gameStarted)return;if(e.code==="KeyB")breedAnimals();if(e.code==="KeyT")villagerTrade();if(e.code==="KeyG")equipArmor();if(e.code==="KeyP")showMessage("Stats: mined "+blockboundStats.blocksMined+", placed "+blockboundStats.blocksPlaced+", mobs defeated "+blockboundStats.mobsDefeated+", crops "+blockboundStats.cropsHarvested);if(e.code==="KeyN")travelDimension(worldDimension==="Nether"?"Overworld":"Nether");if(e.code==="KeyM")travelDimension(worldDimension==="End"?"Overworld":"End");if(e.code==="KeyR"&&worldDimension!=="Overworld")travelDimension("Overworld");});
+function blockboundTick(dt){tickCrops(dt);}
+ // --------------------------------------------
+ // GAME LOOP
+ // --------------------------------------------
 
 const clock=new THREE.Clock();
 
@@ -1896,6 +1950,7 @@ function animate(){
  updateSurvival(delta);
  updateBiome();
  updateDayNight(delta);
+ blockboundTick(delta);
 
  renderer.render(scene,camera);
 }
