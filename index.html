@@ -1146,14 +1146,26 @@ function createCreature(type,x,z,trialArenaOverride=null){
   }
   for(const lx of [-.28,.28])for(const lz of [-.25,.25])part(group,mat,lx,.22,lz,.2,.5,.2);
  }
+  // Species-specific details layered onto the base model make each creature recognizable.
+  if(type==="cow"){for(const x of [-.42,.42]){part(group,creatureMaterials.face,x,1.58,-.5,.12,.28,.12);part(group,mat,x*1.25,1.68,-.5,.09,.22,.09);}part(group,creatureMaterials.face,0,1.18,-.78,.34,.22,.12);}
+  if(type==="pig"){part(group,creatureMaterials.face,0,1.16,-.8,.34,.23,.13);for(const x of [-.1,.1])part(group,creatureMaterials.dark,x,1.16,-.87,.04,.07,.025);}
+  if(type==="sheep")part(group,creatureMaterials.sheep,0,.78,.08,1.12,.9,1.25);
+  if(type==="chicken"){part(group,creatureMaterials.meat,0,1.42,-.63,.2,.12,.22);part(group,creatureMaterials.meat,0,1.65,-.45,.1,.18,.1);}
+  if(type==="rabbit")for(const x of [-.14,.14])part(group,mat,x,1.72,-.45,.12,.55,.12);
+  if(type==="deer")for(const x of [-.2,.2]){part(group,mat,x,1.72,-.48,.08,.48,.08);part(group,mat,x*1.7,1.88,-.48,.25,.07,.07);}
+  if(type==="horse"){part(group,mat,0,1.35,-.28,.48,.82,.34);part(group,dark,0,1.72,-.45,.5,.12,.5);}
+  if(type==="wolf"){part(group,mat,0,1.05,-.72,.32,.25,.48);for(const x of [-.2,.2])part(group,mat,x,1.55,-.52,.12,.3,.12);}
+  if(type==="bee"){for(const z of [-.2,.2])part(group,creatureMaterials.dark,0,.72,z,.72,.5,.12);for(const x of [-.48,.48])part(group,creatureMaterials.face,x,1.15,0,.48,.07,.34);}
+  if(type==="skeleton")for(let y=.55;y<1.15;y+=.15)part(group,creatureMaterials.face,0,y,-.22,.55,.045,.06);
+  if(type==="witch")part(group,mat,0,1.72,-.08,.18,.22,.18);
+  if(type==="enderman"){for(const x of [-.18,.18])part(group,creatureMaterials.meat,x,1.38,-.68,.09,.04,.03);}
  group.scale.setScalar(scale);
- // Every creature, hostile or passive, gets a camera-facing name tag.
- group.add(createCreatureNameTag(type));
+ const nameTag=createCreatureNameTag(type);nameTag.visible=false;group.add(nameTag);
  const groundY=getCreatureGroundY(x,z);
  group.position.set(x,groundY,z);scene.add(group);
  const health=({warden:55,ironGolem:28,guardian:12,enderman:16,witch:12,creeper:9,skeleton:8,spider:7,caveSpider:6,slime:5,zombie:7,drowned:8,wolf:8}[type]||3);
  const speed=({warden:1.8,ironGolem:1.1,guardian:1.8,enderman:2.5,witch:1.1,creeper:1.45,skeleton:1.25,spider:2.1,caveSpider:2.3,slime:1.1,zombie:1.35,drowned:1.2,wolf:1.8,bee:1.6}[type]||.65);
- creatures.push({type,group,health,speed,direction:Math.random()*Math.PI*2,wanderTimer:2,attackTimer:0,velocityY:0,knockbackX:0,knockbackZ:0,alive:true,arena:trialArenaOverride??(trialActive?trialDimension?.n||0:0),trialCounted:false});
+ creatures.push({type,group,nameTag,health,speed,direction:Math.random()*Math.PI*2,wanderTimer:2,attackTimer:0,velocityY:0,knockbackX:0,knockbackZ:0,alive:true,arena:trialArenaOverride??(trialActive?trialDimension?.n||0:0),trialCounted:false});
 }
 
 // Find the highest solid block directly below a creature. Terrain is generated
@@ -1266,6 +1278,7 @@ function updateCreatures(delta){
   const g=c.group;
   if(c.knockbackX||c.knockbackZ){const kx=c.knockbackX*delta,kz=c.knockbackZ*delta;const nx=g.position.x+kx,nz=g.position.z+kz;if(!creatureCollidesAt(nx,g.position.y,g.position.z))g.position.x=nx;if(!creatureCollidesAt(g.position.x,g.position.y,nz))g.position.z=nz;const decay=Math.exp(-8*delta);c.knockbackX*=decay;c.knockbackZ*=decay;if(Math.abs(c.knockbackX)<.08)c.knockbackX=0;if(Math.abs(c.knockbackZ)<.08)c.knockbackZ=0;}
   const dx=player.x-g.position.x,dz=player.z-g.position.z,distance=Math.hypot(dx,dz);
+  if(c.nameTag)c.nameTag.visible=distance<=7&&Math.abs(player.y-g.position.y)<5;
   if(hostileTypes.has(c.type)){
    c.attackTimer-=delta;
    const angle=Math.atan2(dx,dz);
