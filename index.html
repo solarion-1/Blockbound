@@ -557,7 +557,7 @@ const player={
  x:0,y:terrainHeight(0,8)-.5,z:8,
  velocityY:0,yaw:0,pitch:0,
  speed:5.5,jumpPower:7.5,grounded:true,
- health:20,hunger:20,attackCooldown:0
+ health:20,hunger:20,attackCooldown:0,knockbackX:0,knockbackZ:0
 };
 
 const PLAYER_RADIUS=.3;
@@ -1153,7 +1153,7 @@ function createCreature(type,x,z,trialArenaOverride=null){
  group.position.set(x,groundY,z);scene.add(group);
  const health=({warden:55,ironGolem:28,guardian:12,enderman:16,witch:12,creeper:9,skeleton:8,spider:7,caveSpider:6,slime:5,zombie:7,drowned:8,wolf:8}[type]||3);
  const speed=({warden:1.8,ironGolem:1.1,guardian:1.8,enderman:2.5,witch:1.1,creeper:1.45,skeleton:1.25,spider:2.1,caveSpider:2.3,slime:1.1,zombie:1.35,drowned:1.2,wolf:1.8,bee:1.6}[type]||.65);
- creatures.push({type,group,health,speed,direction:Math.random()*Math.PI*2,wanderTimer:2,attackTimer:0,velocityY:0,alive:true,arena:trialArenaOverride??(trialActive?trialDimension?.n||0:0),trialCounted:false});
+ creatures.push({type,group,health,speed,direction:Math.random()*Math.PI*2,wanderTimer:2,attackTimer:0,velocityY:0,knockbackX:0,knockbackZ:0,alive:true,arena:trialArenaOverride??(trialActive?trialDimension?.n||0:0),trialCounted:false});
 }
 
 // Find the highest solid block directly below a creature. Terrain is generated
@@ -1263,7 +1263,9 @@ function zombieHasLineOfSight(zombie){
 function updateCreatures(delta){
  for(const c of creatures){
   if(!c.alive)continue;
-  const g=c.group,dx=player.x-g.position.x,dz=player.z-g.position.z,distance=Math.hypot(dx,dz);
+  const g=c.group;
+  if(c.knockbackX||c.knockbackZ){const kx=c.knockbackX*delta,kz=c.knockbackZ*delta;const nx=g.position.x+kx,nz=g.position.z+kz;if(!creatureCollidesAt(nx,g.position.y,g.position.z))g.position.x=nx;if(!creatureCollidesAt(g.position.x,g.position.y,nz))g.position.z=nz;const decay=Math.exp(-8*delta);c.knockbackX*=decay;c.knockbackZ*=decay;if(Math.abs(c.knockbackX)<.08)c.knockbackX=0;if(Math.abs(c.knockbackZ)<.08)c.knockbackZ=0;}
+  const dx=player.x-g.position.x,dz=player.z-g.position.z,distance=Math.hypot(dx,dz);
   if(hostileTypes.has(c.type)){
    c.attackTimer-=delta;
    const angle=Math.atan2(dx,dz);
@@ -1288,6 +1290,8 @@ function updateCreatures(delta){
      if(distance<4.5)damagePlayer(5);
      c.health=0;defeatCreature(c);continue;
     }
+    player.knockbackX+=(player.x-g.position.x)/(distance||1)*(c.type==="warden"?8:c.type==="ironGolem"?7:5);
+    player.knockbackZ+=(player.z-g.position.z)/(distance||1)*(c.type==="warden"?8:c.type==="ironGolem"?7:5);
     damagePlayer(c.type==="warden"?5:c.type==="ironGolem"?4:c.type==="spider"||c.type==="caveSpider"?3:2);
    }
   }else{
@@ -1725,6 +1729,9 @@ function attackCreature(){
  if(bowShot&&gameMode!=="creative")inventory.arrows--;
  const damage=trialActive&&trialCompleted===0?2:(weapon&&(weapon.tool==="sword"||weapon.tool==="axe"||weapon.tool==="bow")?weapon.damage:2);
  currentCreatureTarget.health-=damage;
+ const hitDx=currentCreatureTarget.group.position.x-player.x,hitDz=currentCreatureTarget.group.position.z-player.z,hitDistance=Math.hypot(hitDx,hitDz)||1;
+ const knockback=weapon&&weapon.tool==="sword"?7:weapon&&weapon.tool==="axe"?8:bowShot?2:5;
+ currentCreatureTarget.knockbackX+=(hitDx/hitDistance)*knockback;currentCreatureTarget.knockbackZ+=(hitDz/hitDistance)*knockback;
  if(!(trialActive&&trialCompleted===0)&&weapon&&(weapon.tool==="sword"||weapon.tool==="axe"||bowShot))damageTool(selected,1);
 
  if(currentCreatureTarget.health<=0)defeatCreature(currentCreatureTarget);
@@ -1800,6 +1807,7 @@ function updatePlayer(delta){
  if(!trialActive&&ensureChunksAround(nextX,nextZ,CHUNK_RADIUS))rebuildWorld();
  if(!collidesAt(nextX,player.y,player.z))player.x=nextX;
  if(!collidesAt(player.x,player.y,nextZ))player.z=nextZ;
+ if(player.knockbackX||player.knockbackZ){const kx=player.knockbackX*delta,kz=player.knockbackZ*delta;const kbX=player.x+kx,kbZ=player.z+kz;if(!collidesAt(kbX,player.y,player.z))player.x=kbX;if(!collidesAt(player.x,player.y,kbZ))player.z=kbZ;const decay=Math.exp(-9*delta);player.knockbackX*=decay;player.knockbackZ*=decay;if(Math.abs(player.knockbackX)<.08)player.knockbackX=0;if(Math.abs(player.knockbackZ)<.08)player.knockbackZ=0;}
 
  if(keys.Space&&player.grounded){
   player.velocityY=player.jumpPower;
