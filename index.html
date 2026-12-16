@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blockbound Webport v1.4.0</title>
+<title>Blockbound Webport v1.5.0</title>
 
 <style>
 *{box-sizing:border-box}
@@ -83,7 +83,10 @@ button:hover{filter:brightness(1.15)}
 .secondaryButton{background:#53645a;color:white}
 .recipeBook{max-height:230px;overflow:auto;padding:8px;background:#101a16;border:1px solid #657969;border-radius:7px;font-size:11px;line-height:1.6}
 .recipeEntry{padding:5px;border-bottom:1px solid #ffffff18}
-.recipeEntry.locked{opacity:.4}
+.recipeButton{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#26392f;color:#e5f2e7;border:1px solid #ffffff18;border-radius:5px;margin:3px 0;padding:8px;cursor:pointer}
+.recipeButton:hover:not(:disabled){background:#385541;filter:none}
+.recipeButton small{font-size:10px;color:#b9cdbb}
+.recipeButton.locked{opacity:.4;cursor:not-allowed}
 .trialPanel{margin-top:10px;padding:10px;background:#342d20;border:1px solid #b69a55;border-radius:7px;font-size:11px;line-height:1.5}
 .trialPanel p{margin:6px 0}
 .trialPanel button{margin-top:7px;background:#c49a43;color:#241b08}
@@ -299,12 +302,11 @@ function removeBlock(x,y,z){return world.delete(key(x,y,z))}
 // BIOMES AND TERRAIN
 // --------------------------------------------
 
-function getBiome(x){
- if(x < -17) return "Snowy Mountains";
- if(x < -4) return "Forest";
- if(x < 13) return "Plains";
- if(x < 25) return "Desert";
- return "Ocean";
+function getBiome(x,z=0){
+ // Broad, repeating biome regions make the world continue in every direction.
+ const region=Math.floor((x+Math.sin(z*.018)*28)/64);
+ const biomes=["Plains","Forest","Snowy Mountains","Desert","Ocean"];
+ return biomes[((region%biomes.length)+biomes.length)%biomes.length];
 }
 
 function terrainHeight(x,z){
@@ -434,19 +436,60 @@ function generateStructures(){
   addBlock("chest",rx,ry,rz);
 }
 
-function generateTrees(){
- for(let x=-29;x<13;x+=5){
-  for(let z=-29;z<29;z+=7){
-   const biome=getBiome(x);
-   if((biome==="Forest"||biome==="Plains") && hashNoise(x,0,z)>.35){
-    generateTree(x,z);
+const CHUNK_SIZE=16;
+const CHUNK_RADIUS=2;
+const generatedChunks=new Set();
+let lastLoadedChunkX=Infinity,lastLoadedChunkZ=Infinity;
+
+function generateChunk(chunkX,chunkZ){
+ const startX=chunkX*CHUNK_SIZE,startZ=chunkZ*CHUNK_SIZE;
+ const endX=startX+CHUNK_SIZE,endZ=startZ+CHUNK_SIZE;
+ for(let x=startX;x<endX;x++){
+  for(let z=startZ;z<endZ;z++){
+   const biome=getBiome(x,z);
+   const height=terrainHeight(x,z);
+   let surface="grass";
+   if(biome==="Desert"||biome==="Ocean")surface="sand";
+   if(biome==="Snowy Mountains")surface="snow";
+   for(let y=-4;y<height;y++){
+    if(isCave(x,y,z,height))continue;
+    let type="stone";
+    if(y===height-1)type=surface;
+    else if(y>=height-3)type=surface==="sand"?"sand":"dirt";
+    else type=oreAt(x,y,z);
+    addBlock(type,x,y,z);
    }
+  }
+ }
+ // Trees are placed from coordinate-based rules, so the same world
+ // coordinates always produce the same trees when a chunk is revisited.
+ for(let x=startX;x<endX;x++){
+  if(((x%5)+5)%5!==0)continue;
+  for(let z=startZ;z<endZ;z++){
+   if(((z%7)+7)%7!==0)continue;
+   const biome=getBiome(x,z);
+   if((biome==="Forest"||biome==="Plains")&&hashNoise(x,0,z)>.35)generateTree(x,z);
   }
  }
 }
 
-generateTerrain();
-generateTrees();
+function ensureChunksAround(x,z,radius=CHUNK_RADIUS){
+ const centerX=Math.floor(x/CHUNK_SIZE),centerZ=Math.floor(z/CHUNK_SIZE);
+ let changed=false;
+ for(let cx=centerX-radius;cx<=centerX+radius;cx++){
+  for(let cz=centerZ-radius;cz<=centerZ+radius;cz++){
+   const id=`${cx},${cz}`;
+   if(generatedChunks.has(id))continue;
+   generateChunk(cx,cz);
+   generatedChunks.add(id);
+   changed=true;
+  }
+ }
+ lastLoadedChunkX=centerX;lastLoadedChunkZ=centerZ;
+ return changed;
+}
+
+ensureChunksAround(0,8,CHUNK_RADIUS);
 generateStructures();
 
 // --------------------------------------------
@@ -849,8 +892,29 @@ function renderRecipeBook(){
  book.innerHTML="";
  for(const [id,r] of Object.entries(recipeDefinitions)){
   const unlocked=unlockedRecipes.has(id)&&(r.level<=craftLevel||(id.startsWith("craftBook")&&r.level===craftLevel+1&&trialCompleted>=craftLevel));
-  const entry=document.createElement("div");entry.className="recipeEntry"+(unlocked?"":" locked");
-  entry.textContent=`${unlocked?"📖":"🔒"} ${r.name} — ${unlocked?Object.entries(r.needs).map(([k,v])=>`${v} ${itemInfo(k)?.name||k}`).join(" + "):`Discover: ${r.discover.map(k=>itemInfo(k)?.name||k).join(" + ")}`}`;
+  const entry=document.createElement("button");
+  entry.type="button";
+  entry.className="recipeEntry recipeButton"+(unlocked?"":" locked");
+  const ingredients=Object.entries(r.needs).map(([k,v])=>`${v} ${itemInfo(k)?.name||k}`).join(" + ");
+  entry.innerHTML=`<span>${unlocked?"📖":"🔒"} <b>${r.name}</b></span><small>${unlocked?ingredients:`Discover: ${r.discover.map(k=>itemInfo(k)?.name||k).join(" + ")}`}</small>`;
+  entry.disabled=!unlocked;
+  entry.title=unlocked?"Click to craft this recipe":"Discover this recipe first";
+  entry.addEventListener("click",()=>{
+   if(!unlocked)return;
+   const ingredientsNeeded=Object.entries(r.needs);
+   if(gameMode!=="creative"){
+    const missing=ingredientsNeeded.find(([type,count])=>(inventory[type]||0)<count);
+    if(missing){showMessage(`Not enough ${itemInfo(missing[0])?.name||missing[0]}!`);return;}
+   }
+   // The recipe book fills the crafting grid and consumes ingredients,
+   // just like selecting a recipe in Minecraft's recipe book.
+   craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);
+   let slot=0;
+   for(const [type,count] of ingredientsNeeded)for(let n=0;n<count;n++)craftCells[slot++]=type;
+   if(gameMode!=="creative")for(const [type,count] of ingredientsNeeded)inventory[type]-=count;
+   renderInventory();
+   document.getElementById("craftTakeButton").click();
+  });
   book.appendChild(entry);
  }
  const bookRoman=["I","II","III","IV"][craftLevel-1];
@@ -1205,8 +1269,8 @@ function updateCreatures(delta){
    if(!creatureCollidesAt(g.position.x,g.position.y,nz))g.position.z=nz;
    g.rotation.y=c.direction;
   }
-  const minX=trialActive?trialDimension.ox-5:-30,maxX=trialActive?trialDimension.ox+5:30;
-  const minZ=trialActive?trialDimension.oz-5:-30,maxZ=trialActive?trialDimension.oz+5:30;
+  const minX=trialActive?trialDimension.ox-5:player.x-42,maxX=trialActive?trialDimension.ox+5:player.x+42;
+  const minZ=trialActive?trialDimension.oz-5:player.z-42,maxZ=trialActive?trialDimension.oz+5:player.z+42;
   g.position.x=THREE.MathUtils.clamp(g.position.x,minX,maxX);
   g.position.z=THREE.MathUtils.clamp(g.position.z,minZ,maxZ);
   updateCreatureGrounding(c,delta);
@@ -1217,8 +1281,8 @@ function updateCreatures(delta){
    const alive=creatures.filter(c=>c.alive&&hostileTypes.has(c.type)).length;
    if(alive<9){
     const a=Math.random()*Math.PI*2,d=12+Math.random()*9;
-    const x=THREE.MathUtils.clamp(player.x+Math.sin(a)*d,-29,29);
-    const z=THREE.MathUtils.clamp(player.z+Math.cos(a)*d,-29,29);
+    const x=player.x+Math.sin(a)*d;
+    const z=player.z+Math.cos(a)*d;
     const biome=getBiome(Math.floor(x));let type=null;
     if(isNight())type=["zombie","zombie","skeleton","spider","creeper","witch","enderman","slime","caveSpider"][Math.floor(Math.random()*9)];
     if(biome==="Ocean"&&Math.random()<.65)type=Math.random()<.75?"drowned":"guardian";
@@ -1408,7 +1472,10 @@ function createNewWorld(mode){
   localStorage.removeItem(SAVE_KEY);
   savedData=null;updateSaveButtons();
   world.clear();
-  generateTerrain();generateTrees();generateStructures();rebuildWorld();
+  generatedChunks.clear();
+  ensureChunksAround(0,8,CHUNK_RADIUS);
+  generateStructures();
+  rebuildWorld();
   for(const c of creatures) scene.remove(c.group);
   creatures.length=0;
   for(const f of foodDrops) scene.remove(f.mesh);
@@ -1695,11 +1762,11 @@ function updatePlayer(delta){
  movement.addScaledVector(right,sideways);
  if(movement.lengthSq()>0)movement.normalize();
 
- const movementLimit=trialActive?5:31;
- const centerX=trialActive?trialDimension.ox:0,centerZ=trialActive?trialDimension.oz:0;
- const nextX=THREE.MathUtils.clamp(player.x+movement.x*player.speed*delta,centerX-movementLimit,centerX+movementLimit);
- const nextZ=THREE.MathUtils.clamp(player.z+movement.z*player.speed*delta,centerZ-movementLimit,centerZ+movementLimit);
+ const movementLimit=5;
+ const nextX=trialActive?THREE.MathUtils.clamp(player.x+movement.x*player.speed*delta,trialDimension.ox-movementLimit,trialDimension.ox+movementLimit):player.x+movement.x*player.speed*delta;
+ const nextZ=trialActive?THREE.MathUtils.clamp(player.z+movement.z*player.speed*delta,trialDimension.oz-movementLimit,trialDimension.oz+movementLimit):player.z+movement.z*player.speed*delta;
 
+ if(!trialActive&&ensureChunksAround(nextX,nextZ,CHUNK_RADIUS))rebuildWorld();
  if(!collidesAt(nextX,player.y,player.z))player.x=nextX;
  if(!collidesAt(player.x,player.y,nextZ))player.z=nextZ;
 
