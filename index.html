@@ -107,7 +107,7 @@ button:hover{filter:brightness(1.15)}
 
 <body>
 <div id="boot" aria-label="Loading Blockbound"><div id="bootLogo">BLOCKBOUND</div><div id="bootSub">A VOXEL WORLD AWAITS</div><div id="bootTrack"><div id="bootFill"></div></div><div id="bootStatus">INITIALIZING GAME ENGINE…</div></div>
-<script>(()=>{const fill=document.getElementById('bootFill'),status=document.getElementById('bootStatus');let n=4;const timer=setInterval(()=>{n=Math.min(n+(n<35?7:n<70?3:1),92);fill.style.width=n+'%';status.textContent=n<35?'INITIALIZING GAME ENGINE…':n<70?'BUILDING THE WORLD…':'PREPARING YOUR ADVENTURE…';},180);window.addEventListener('blockbound-ready',()=>{clearInterval(timer);fill.style.width='100%';status.textContent='READY';setTimeout(()=>{const b=document.getElementById('boot');b.classList.add('done');setTimeout(()=>b.remove(),500)},300)});window.addEventListener('error',e=>{if(e.message){status.textContent='LOAD ERROR — CHECK YOUR INTERNET CONNECTION';status.style.color='#ff9b8e';}});})();</script>
+<script>(()=>{const fill=document.getElementById('bootFill'),status=document.getElementById('bootStatus');let n=4;const timer=setInterval(()=>{n=Math.min(n+(n<35?7:n<70?3:1),92);fill.style.width=n+'%';status.textContent=n<35?'INITIALIZING GAME ENGINE…':n<70?'BUILDING THE WORLD…':'PREPARING YOUR ADVENTURE…';},180);window.addEventListener('blockbound-ready',()=>{clearInterval(timer);fill.style.width='100%';status.textContent='READY';setTimeout(()=>{const b=document.getElementById('boot');b.classList.add('done');setTimeout(()=>b.remove(),500)},300)});window.addEventListener('error',e=>{status.textContent='GAME STARTUP ERROR — '+(e.message||'CHECK THE BROWSER CONSOLE');status.style.color='#ff9b8e';});window.addEventListener('unhandledrejection',e=>{status.textContent='GAME STARTUP ERROR — '+(e.reason&&e.reason.message?e.reason.message:'CHECK THE BROWSER CONSOLE');status.style.color='#ff9b8e';});setTimeout(()=>{if(!document.getElementById('boot')||status.textContent==='READY')return;if(n>=92){status.textContent='STILL LOADING — CHECKING GAME ENGINE…';}},12000);})();</script>
 <div id="screen">
  <div class="panel">
   <div class="logo">BLOCKBOUND</div>
@@ -200,7 +200,19 @@ button:hover{filter:brightness(1.15)}
 </div>
 
 <script type="module">
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+let THREE;
+try{
+ THREE=await import("https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js");
+}catch(primaryError){
+ try{
+  THREE=await import("https://unpkg.com/three@0.180.0/build/three.module.js");
+ }catch(fallbackError){
+  const status=document.getElementById("bootStatus");
+  if(status){status.textContent="3D ENGINE FAILED TO LOAD — CHECK YOUR INTERNET CONNECTION";status.style.color="#ff9b8e";}
+  console.error("Blockbound could not load Three.js from either CDN.",primaryError,fallbackError);
+  throw fallbackError;
+ }
+}
 
 // ============================================
 // BLOCKBOUND v1.5.0
