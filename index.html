@@ -156,7 +156,7 @@ button:hover{filter:brightness(1.15)}
    LEFT CLICK — Mine / Attack<br>
    RIGHT CLICK — Place blocks<br>
    E — Inventory & crafting book<br>
-    Chests — Left-click to loot<br>
+    Chests — Right-click to open<br>
    1–9 — Select hotbar slot<br>
    ESC — Pause
   </div>
@@ -2235,13 +2235,14 @@ function blockboundTick(dt){tickCrops(dt);}
  const baseRebuildBlockbound=rebuildWorld;
  rebuildWorld=function(){
   baseRebuildBlockbound();
-  for(const type of ["doorOpen","ladder"]){
+  for(const type of ["door","doorOpen","ladder"]){
    const old=worldMeshes[type];if(!old)continue;
    const blocks=old.userData.blocks||[];
    const mesh=new THREE.InstancedMesh(cubeGeometry,materials[type],blocks.length),dummy=new THREE.Object3D();
    blocks.forEach((b,i)=>{
     dummy.position.set(b.x,b.y,b.z);
     if(type==="doorOpen"){dummy.rotation.y=Math.PI/2;dummy.scale.set(.12,1,.92);}
+    else if(type==="door"){dummy.rotation.y=0;dummy.scale.set(.12,1,.92);}
     else{dummy.rotation.y=0;dummy.scale.set(.78,.94,.12);dummy.position.z=b.z+.39;}
     dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
    });
