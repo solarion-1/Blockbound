@@ -171,6 +171,7 @@ button:hover{filter:brightness(1.15)}
   BLOCKBOUND WEBPORT v2.0<br>
   <span id="coordinates"></span><br>
   <span id="biomeLabel"></span><br>
+  <span id="weatherLabel">Weather: Clear</span><br>
   <span id="modeLabel"></span>
  </div>
  <div id="status">
@@ -2335,6 +2336,67 @@ function blockboundTick(dt){tickCrops(dt);}
  blockboundTick=function(dt){baseTickBlockbound(dt);tickFurnaces(dt);};
  // Chest clicks are one-shot actions, not repeated every held-right-click frame.
  document.addEventListener("pointerlockchange",()=>{if(chestPanel.style.display==="flex"){screen.classList.add("hidden");document.getElementById("hud").style.display="block";}});
+ // ============================================
+ // DYNAMIC WEATHER — RAIN & SNOW
+ // ============================================
+ const weatherCount=effectiveQuality==="low"?90:effectiveQuality==="med"?150:240;
+ const rainPositions=new Float32Array(weatherCount*6);
+ const snowPositions=new Float32Array(weatherCount*3);
+ for(let i=0;i<weatherCount;i++){
+  const x=(Math.random()-.5)*34,z=(Math.random()-.5)*34,y=Math.random()*20;
+  rainPositions.set([x,y,z,x-.12,y-1.15,z],i*6);
+  snowPositions.set([x,y,z],i*3);
+ }
+ const rainGeometry=new THREE.BufferGeometry();
+ rainGeometry.setAttribute("position",new THREE.BufferAttribute(rainPositions,3));
+ const rainMaterial=new THREE.LineBasicMaterial({color:0xa9cce5,transparent:true,opacity:.48});
+ const rainMesh=new THREE.LineSegments(rainGeometry,rainMaterial);
+ rainMesh.frustumCulled=false;rainMesh.visible=false;scene.add(rainMesh);
+ const snowGeometry=new THREE.BufferGeometry();
+ snowGeometry.setAttribute("position",new THREE.BufferAttribute(snowPositions,3));
+ const snowMaterial=new THREE.PointsMaterial({color:0xf4fbff,size:.14,transparent:true,opacity:.85,sizeAttenuation:true});
+ const snowMesh=new THREE.Points(snowGeometry,snowMaterial);
+ snowMesh.frustumCulled=false;snowMesh.visible=false;scene.add(snowMesh);
+ let weatherType="clear",weatherRemaining=0,weatherNextChange=38;
+ function beginWeather(type){
+  weatherType=type;
+  rainMesh.visible=type==="rain";snowMesh.visible=type==="snow";
+  scene.fog.far=type==="clear"?95:58;
+  const label=document.getElementById("weatherLabel");
+  if(label)label.textContent="Weather: "+(type==="rain"?"Rain":type==="snow"?"Snow":"Clear");
+  if(type!=="clear")showMessage(type==="rain"?"Rain is moving across the world.":"Snow is falling across the world.");
+  else showMessage("The weather has cleared.");
+ }
+ function updateWeather(dt){
+  weatherNextChange-=dt;
+  if(weatherNextChange<=0){
+   if(weatherType==="clear"){
+    const biome=getBiome(Math.floor(player.x),Math.floor(player.z));
+    const snowy=biome==="Snowy Mountains"||biome==="Taiga";
+    beginWeather(snowy&&Math.random()<.72?"snow":"rain");
+    weatherRemaining=28+Math.random()*24;
+    weatherNextChange=weatherRemaining;
+   }else{
+    beginWeather("clear");
+    weatherNextChange=65+Math.random()*75;
+   }
+  }
+  if(weatherType==="clear")return;
+  const isSnow=weatherType==="snow",positions=isSnow?snowPositions:rainPositions;
+  for(let i=0;i<weatherCount;i++){
+   const stride=isSnow?3:6,idx=i*stride;
+   let x=positions[idx]-player.x,y=positions[idx+1],z=positions[idx+2]-player.z;
+   y-=(isSnow?2.1:19)*dt;
+   if(y<player.y-3){y=player.y+14+Math.random()*7;x=(Math.random()-.5)*34;z=(Math.random()-.5)*34;}
+   positions[idx]=player.x+x;positions[idx+1]=y;positions[idx+2]=player.z+z;
+   if(!isSnow){positions[idx+3]=positions[idx]-.12;positions[idx+4]=y-1.15;positions[idx+5]=positions[idx+2];}
+  }
+  const geometry=isSnow?snowGeometry:rainGeometry;
+  geometry.attributes.position.needsUpdate=true;
+  const mesh=isSnow?snowMesh:rainMesh;
+  mesh.position.set(0,0,0);
+ }
+
  // --------------------------------------------
  // GAME LOOP
  // --------------------------------------------
@@ -2354,6 +2416,7 @@ function animate(){
  updateSurvival(delta);
  updateBiome();
  updateDayNight(delta);
+ updateWeather(delta);
  blockboundTick(delta);
 
  renderer.render(scene,camera);
