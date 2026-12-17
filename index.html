@@ -2174,7 +2174,7 @@ function blockboundTick(dt){tickCrops(dt);}
  blockTypes.ladder={name:"Ladder",emoji:"🪜",color:0x9a683b};
  itemTypes.ladder={name:"Ladder",emoji:"🪜"};
  inventory.ladder=0;
- if(recipeDefinitions)recipeDefinitions.ladder={name:"Ladder",output:"ladder",count:3,ingredients:{sticks:7},level:1,discover:["sticks"]};
+ recipeDefinitions.ladder={name:"Ladder",out:"ladder",amount:3,needs:{sticks:7},level:1,discover:["sticks"]};
  const chestStorage={};
  let openChestKey=null;
  const chestPanel=document.createElement("div");
@@ -2182,7 +2182,7 @@ function blockboundTick(dt){tickCrops(dt);}
  chestPanel.style.cssText="display:none;position:fixed;z-index:40;inset:0;background:#050b10dd;align-items:center;justify-content:center;padding:16px;color:white";
  chestPanel.innerHTML='<div style="width:min(560px,100%);max-height:85vh;overflow:auto;background:#18251f;border:2px solid #8aa18d;border-radius:12px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:#9be1a4">CHEST</h2><button id="chestClose">CLOSE</button></div><p style="color:#b9c6bd;font-size:12px">Click an item below to move one stack into or out of this chest.</p><div id="chestItems" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px"></div></div>';
  document.body.appendChild(chestPanel);
- document.getElementById("chestClose").onclick=()=>{chestPanel.style.display="none";openChestKey=null;saveWorldIfPlaying();};
+ document.getElementById("chestClose").onclick=()=>{chestPanel.style.display="none";openChestKey=null;saveWorldIfPlaying();if(gameStarted)renderer.domElement.requestPointerLock();};
  function renderChest(){
   const box=document.getElementById("chestItems");box.innerHTML="";
   const store=chestStorage[openChestKey]||(chestStorage[openChestKey]={});
@@ -2202,7 +2202,7 @@ function blockboundTick(dt){tickCrops(dt);}
  }
  function openChest(block){
   openChestKey=key(block.x,block.y,block.z);if(!chestStorage[openChestKey])chestStorage[openChestKey]={};
-  renderChest();chestPanel.style.display="flex";
+  renderChest();chestPanel.style.display="flex";if(document.pointerLockElement)document.exitPointerLock();
  }
  const baseInteractWorldBlock=interactWorldBlock;
  interactWorldBlock=function(block){
@@ -2320,6 +2320,7 @@ function blockboundTick(dt){tickCrops(dt);}
  const baseTickBlockbound=blockboundTick;
  blockboundTick=function(dt){baseTickBlockbound(dt);tickFurnaces(dt);};
  // Chest clicks are one-shot actions, not repeated every held-right-click frame.
+ document.addEventListener("pointerlockchange",()=>{if(chestPanel.style.display==="flex"){screen.classList.add("hidden");document.getElementById("hud").style.display="block";}});
  // --------------------------------------------
  // GAME LOOP
  // --------------------------------------------
