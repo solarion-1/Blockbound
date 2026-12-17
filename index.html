@@ -1169,7 +1169,7 @@ function createCreature(type,x,z,trialArenaOverride=null){
   if(type==="chicken"){part(group,creatureMaterials.meat,0,1.42,-.63,.2,.12,.22);part(group,creatureMaterials.meat,0,1.65,-.45,.1,.18,.1);}
   if(type==="rabbit")for(const x of [-.14,.14])part(group,mat,x,1.72,-.45,.12,.55,.12);
   if(type==="deer")for(const x of [-.2,.2]){part(group,mat,x,1.72,-.48,.08,.48,.08);part(group,mat,x*1.7,1.88,-.48,.25,.07,.07);}
-  if(type==="horse"){part(group,mat,0,1.35,-.28,.48,.82,.34);part(group,dark,0,1.72,-.45,.5,.12,.5);}
+  if(type==="horse"){part(group,mat,0,1.35,-.28,.48,.82,.34);part(group,creatureMaterials.dark,0,1.72,-.45,.5,.12,.5);}
   if(type==="wolf"){part(group,mat,0,1.05,-.72,.32,.25,.48);for(const x of [-.2,.2])part(group,mat,x,1.55,-.52,.12,.3,.12);}
   if(type==="bee"){for(const z of [-.2,.2])part(group,creatureMaterials.dark,0,.72,z,.72,.5,.12);for(const x of [-.48,.48])part(group,creatureMaterials.face,x,1.15,0,.48,.07,.34);}
   if(type==="skeleton")for(let y=.55;y<1.15;y+=.15)part(group,creatureMaterials.face,0,y,-.22,.55,.045,.06);
