@@ -27,6 +27,7 @@ button:hover{filter:brightness(1.15)}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 1px 3px black}
 #crosshair:before{left:6px;width:2px;height:14px}
 #crosshair:after{top:6px;width:14px;height:2px}
+#miningProgress{position:absolute;left:50%;top:calc(50% + 24px);transform:translateX(-50%);width:90px;height:5px;background:#111b;border:1px solid #ffffff99;border-radius:5px;overflow:hidden;display:none}#miningProgressFill{height:100%;width:0;background:#e7d66d;transition:width .04s}
 #topinfo{position:absolute;top:12px;left:14px;font-size:11px;line-height:1.7;text-shadow:0 2px 4px black}
 #help{position:absolute;right:14px;top:12px;text-align:right;font-size:10px;line-height:1.7;text-shadow:0 2px 4px black}
 #status{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(220px,35vw);text-align:center}
@@ -141,7 +142,7 @@ button:hover{filter:brightness(1.15)}
 </div>
 
 <div id="hud">
- <div id="crosshair"></div>
+ <div id="crosshair"></div><div id="miningProgress"><div id="miningProgressFill"></div></div>
  <div id="topinfo">
   BLOCKBOUND WEBPORT v1.4.0<br>
   <span id="coordinates"></span><br>
@@ -1772,14 +1773,52 @@ document.addEventListener("contextmenu",e=>e.preventDefault());
 // Hold-to-mine and hold-to-place controls.
 const mouseHeld={left:false,right:false};
 let leftRepeatTimer=0,rightRepeatTimer=0;
+let miningProgress=0,miningTargetKey="";
 const MINE_REPEAT_SECONDS=.18;
 const PLACE_REPEAT_SECONDS=.18;
+function resetMining(){
+ miningProgress=0;miningTargetKey="";
+ const bar=document.getElementById("miningProgress");
+ if(bar)bar.style.display="none";
+ const fill=document.getElementById("miningProgressFill");
+ if(fill)fill.style.width="0%";
+}
+function miningTime(block){
+ if(gameMode==="creative")return .06;
+ const type=block.type;
+ let seconds=({grass:.45,dirt:.45,sand:.35,snow:.35,wood:1.5,leaves:.25,stone:2.2,coalOre:2.5,ironOre:3,goldOre:3.2,diamondOre:3.6,copperOre:2.8,crystalOre:3.2,stoneBricks:2.5,glass:.3,water:.2})[type]??1;
+ let kind=null;
+ if(["stone","coalOre","ironOre","goldOre","diamondOre","copperOre","crystalOre","stoneBricks"].includes(type))kind="pickaxe";
+ else if(type==="wood")kind="axe";
+ else if(["dirt","grass","sand","snow"].includes(type))kind="shovel";
+ const toolType=kind?bestAvailableTool(kind):null;
+ if(toolType){
+  const tool=itemTypes[toolType];
+  seconds/=Math.max(1,tool.speed||1);
+ }else if(kind==="pickaxe"||kind==="axe")seconds*=2.5;
+ return seconds;
+}
+function updateMining(delta){
+ if(!mouseHeld.left||!locked||!currentTarget||currentCreatureTarget){resetMining();return;}
+ const b=currentTarget.block,k=key(b.x,b.y,b.z);
+ if(k!==miningTargetKey){miningTargetKey=k;miningProgress=0;}
+ const duration=miningTime(b);
+ miningProgress=Math.min(duration,miningProgress+delta);
+ const bar=document.getElementById("miningProgress");
+ const fill=document.getElementById("miningProgressFill");
+ if(bar)bar.style.display="block";
+ if(fill)fill.style.width=(miningProgress/duration*100)+"%";
+ if(miningProgress>=duration){
+  resetMining();
+  mineBlock();
+ }
+}
 
 document.addEventListener("mousedown",event=>{
  if(!locked)return;
  if(event.button===0){
-  mouseHeld.left=true;leftRepeatTimer=MINE_REPEAT_SECONDS;
-  attackCreature();
+  mouseHeld.left=true;leftRepeatTimer=0;
+  if(currentCreatureTarget)attackCreature();
  }
  if(event.button===2){
   mouseHeld.right=true;rightRepeatTimer=PLACE_REPEAT_SECONDS;
@@ -1787,21 +1826,23 @@ document.addEventListener("mousedown",event=>{
  }
 });
 window.addEventListener("mouseup",event=>{
- if(event.button===0)mouseHeld.left=false;
+ if(event.button===0){mouseHeld.left=false;resetMining();}
  if(event.button===2)mouseHeld.right=false;
 });
-window.addEventListener("blur",()=>{mouseHeld.left=false;mouseHeld.right=false;});
+window.addEventListener("blur",()=>{mouseHeld.left=false;mouseHeld.right=false;resetMining();});
 
 document.addEventListener("pointerlockchange",()=>{
- if(!document.pointerLockElement){mouseHeld.left=false;mouseHeld.right=false;}
+ if(!document.pointerLockElement){mouseHeld.left=false;mouseHeld.right=false;resetMining();}
 });
 
 function updateHeldMouseActions(delta){
  if(!locked)return;
  if(mouseHeld.left){
-  leftRepeatTimer-=delta;
-  if(leftRepeatTimer<=0){attackCreature();leftRepeatTimer=MINE_REPEAT_SECONDS;}
- }
+  if(currentCreatureTarget){
+   resetMining();leftRepeatTimer-=delta;
+   if(leftRepeatTimer<=0){attackCreature();leftRepeatTimer=.45;}
+  }else updateMining(delta);
+ }else resetMining();
  if(mouseHeld.right){
   rightRepeatTimer-=delta;
   if(rightRepeatTimer<=0){placeBlock();rightRepeatTimer=PLACE_REPEAT_SECONDS;}
