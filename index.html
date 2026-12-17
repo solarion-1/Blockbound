@@ -156,9 +156,9 @@ button:hover{filter:brightness(1.15)}
   <div class="bar"><div class="barFill" id="hungerFill"></div></div>
  </div>
  <div id="help">
-  WASD: Move<br>SPACE: Jump<br>
+  WASD: Move<br>SPACE: Jump<br>SHIFT: Sprint<br>CTRL: Sneak<br>
   LEFT CLICK: Mine / Attack<br>
-  RIGHT CLICK: Place<br>E: Inventory<br>ESC: Pause
+  RIGHT CLICK: Eat / Place<br>E: Inventory<br>ESC: Pause
  </div>
  <div id="message"></div>
  <div id="selectedInfo"></div>
@@ -1718,8 +1718,23 @@ function mineBlock(){
 // PLACING
 // --------------------------------------------
 
+function eatSelectedFood(){
+ const type=hotbarTypes[selectedSlot];
+ const nutrition={bread:5,wheat:2,rawMeat:3,cookedFood:6,honey:4};
+ if(!type||nutrition[type]===undefined)return false;
+ if(gameMode==="survival"&&player.hunger>=20){showMessage("You're not hungry.");return true;}
+ if(gameMode!=="creative"&&!useItem(type,1)){showMessage("No food in this slot.");return true;}
+ if(gameMode==="survival"){
+  player.hunger=Math.min(20,player.hunger+nutrition[type]);
+  updateStatus();
+ }
+ showMessage("Ate "+(itemTypes[type]?.name||type)+".");
+ return true;
+}
 function placeBlock(){
- if(!locked||!currentTarget)return;
+ if(!locked)return;
+ if(eatSelectedFood())return;
+ if(!currentTarget)return;
 
  const b=currentTarget.block;
  const n=currentTarget.normal;
@@ -1853,6 +1868,7 @@ function updateHeldMouseActions(delta){
 // MOVEMENT
 // --------------------------------------------
 
+let sprintHungerTimer=0;
 function updatePlayer(delta){
  if(!locked)return;
 
@@ -1870,9 +1886,16 @@ function updatePlayer(delta){
  movement.addScaledVector(right,sideways);
  if(movement.lengthSq()>0)movement.normalize();
 
+ const crouching=!!(keys.ControlLeft||keys.ControlRight);
+ const sprinting=!!(keys.ShiftLeft||keys.ShiftRight)&&!crouching&&player.hunger>0&&movement.lengthSq()>0;
+ const movementSpeed=player.speed*(sprinting?1.65:crouching?.35:1);
  const movementLimit=5;
- const nextX=trialActive?THREE.MathUtils.clamp(player.x+movement.x*player.speed*delta,trialDimension.ox-movementLimit,trialDimension.ox+movementLimit):player.x+movement.x*player.speed*delta;
- const nextZ=trialActive?THREE.MathUtils.clamp(player.z+movement.z*player.speed*delta,trialDimension.oz-movementLimit,trialDimension.oz+movementLimit):player.z+movement.z*player.speed*delta;
+ const nextX=trialActive?THREE.MathUtils.clamp(player.x+movement.x*movementSpeed*delta,trialDimension.ox-movementLimit,trialDimension.ox+movementLimit):player.x+movement.x*movementSpeed*delta;
+ const nextZ=trialActive?THREE.MathUtils.clamp(player.z+movement.z*movementSpeed*delta,trialDimension.oz-movementLimit,trialDimension.oz+movementLimit):player.z+movement.z*movementSpeed*delta;
+ if(sprinting&&gameMode==="survival"){
+  sprintHungerTimer+=delta;
+  if(sprintHungerTimer>=10){sprintHungerTimer=0;player.hunger=Math.max(0,player.hunger-1);updateStatus();}
+ }else sprintHungerTimer=0;
 
  if(!trialActive&&ensureChunksAround(nextX,nextZ,CHUNK_RADIUS))rebuildWorld();
  if(!collidesAt(nextX,player.y,player.z))player.x=nextX;
