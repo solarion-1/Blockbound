@@ -73,7 +73,31 @@ button:hover{filter:brightness(1.15)}
 .inventoryItem strong{font-size:12px}
 .sectionTitle{margin:17px 0 8px;color:#a9c6ad;font-size:13px}
 .craftGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.craftingLayout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(240px,.85fr);gap:14px}
+.craftingLayout{display:grid;grid-template-columns:minmax(220px,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
+.recipePane,.craftingBench{min-width:0;background:#202d27;border:1px solid #64766a;border-radius:8px;padding:10px}
+.recipeSearch{width:100%;padding:10px 12px;border:1px solid #718578;border-radius:5px;background:#111b16;color:#f1f6ef;font-size:13px;outline:none}
+.recipeSearch:focus{border-color:#b7d69e;box-shadow:0 0 0 2px #9fc78333}
+.recipeFilters{display:flex;gap:5px;margin:8px 0}
+.recipeFilter{flex:1;padding:7px 4px;background:#35483b;color:#dce9dc;border:1px solid #718578;border-radius:4px;font-size:11px}
+.recipeFilter.active{background:#6d965b;border-color:#c0dca9;color:#fff}
+.recipeCount{font-size:10px;color:#aebfae;margin:3px 0 6px}
+.recipeBook{max-height:330px;overflow:auto;padding:7px;background:#101a16;border:1px solid #657969;border-radius:7px;font-size:11px;line-height:1.6}
+.recipeButton{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:#26392f;color:#e5f2e7;border:1px solid #ffffff18;border-radius:5px;margin:3px 0;padding:8px;cursor:pointer}
+.recipeButton:hover:not(:disabled){background:#385541;filter:none}
+.recipeButton small{font-size:10px;color:#b9cdbb}
+.recipeButton.locked{opacity:.4;cursor:not-allowed}
+.recipeButton.craftable{border-color:#9cbd7a}
+.recipeButton .recipeState{font-size:9px;color:#b9d89d}
+.recipeEmpty{padding:18px 8px;text-align:center;color:#aebfae;font-size:11px}
+.craftingBenchInner{display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,18px);padding:18px 5px;background:#17231c;border:1px solid #566b5a;border-radius:7px}
+.craftingBench .craftGridSlots{flex:1;max-width:420px}
+.craftArrow{font-size:clamp(20px,3vw,34px);color:#c1d1b7}
+.craftOutput{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:72px;font-size:11px}
+.craftOutput .craftResult{width:68px;height:68px}
+.craftOutput #craftTakeButton{font-size:10px;padding:8px 10px}
+.craftClear{margin-top:9px}
+.recipePane>.sectionTitle{margin-top:9px}
+
 .craftGridSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:8px;background:#101a16;border:1px solid #657969;border-radius:7px;max-width:560px}
 .craftGridSlots.level2{grid-template-columns:repeat(3,minmax(0,1fr))}.craftGridSlots.level3{grid-template-columns:repeat(4,minmax(0,1fr))}.craftGridSlots.level4{grid-template-columns:repeat(9,minmax(0,1fr))}
 .craftCell{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;background:#293b32;border:1px solid #526657;border-radius:3px;font-size:clamp(12px,2vw,22px);cursor:pointer;position:relative}
@@ -178,22 +202,34 @@ button:hover{filter:brightness(1.15)}
   <div class="sectionTitle">CRAFTING BOOK</div>
   <div id="bookStatus" class="inventoryHint"></div>
   <div class="craftingLayout">
-   <div>
-    <div class="sectionTitle" id="craftGridTitle">CRAFTING GRID — 2 × 2</div>
-    <div id="craftGrid" class="craftGridSlots"></div>
-    <div class="craftResultRow"><div><b>RESULT</b><div id="craftResult" class="craftResult">?</div></div><button id="craftTakeButton" disabled>CRAFT</button><button id="craftClearButton" class="secondaryButton">CLEAR GRID</button></div>
-    <div class="inventoryHint">Click an item in your inventory to add one to the grid. Right-click a grid slot to return its item. Craft when the matching result appears. Book upgrades replace the old book and expand the grid.</div>
-   </div>
-   <div>
-    <div class="sectionTitle">RECIPE BOOK — DISCOVER RECIPES BY MINING</div>
-    <div class="recipeBook" id="mobRoster" style="margin-bottom:10px;max-height:150px"><b>CREATURE FIELD GUIDE</b></div>
+   <div class="recipePane">
+    <div class="sectionTitle">RECIPE BOOK</div>
+    <input id="recipeSearch" class="recipeSearch" type="search" placeholder="Search recipes..." autocomplete="off" aria-label="Search crafting recipes">
+    <div class="recipeFilters" role="group" aria-label="Recipe filters">
+     <button type="button" class="recipeFilter active" data-filter="all">All</button>
+     <button type="button" class="recipeFilter" data-filter="craftable">Craftable</button>
+     <button type="button" class="recipeFilter" data-filter="unlocked">Unlocked</button>
+    </div>
+    <div id="recipeCount" class="recipeCount"></div>
     <div id="recipeBook" class="recipeBook"></div>
+    <div class="sectionTitle">WORLD GUIDE</div>
+    <div class="recipeBook" id="mobRoster" style="margin-bottom:10px;max-height:120px"><b>CREATURE FIELD GUIDE</b></div>
     <div id="trialPanel" class="trialPanel">
      <b>THE FIRST TRIAL</b>
      <p>Each trial is a separate dimension. Trial I is bare-handed; later trials introduce tougher enemy combinations and bosses.</p>
      <div id="trialProgress">Trial not started.</div>
      <button id="trialButton">BEGIN TRIAL</button>
     </div>
+   </div>
+   <div class="craftingBench">
+    <div class="sectionTitle" id="craftGridTitle">CRAFTING GRID — 2 × 2</div>
+    <div class="craftingBenchInner">
+     <div id="craftGrid" class="craftGridSlots"></div>
+     <div class="craftArrow">➜</div>
+     <div class="craftOutput"><b>RESULT</b><div id="craftResult" class="craftResult">?</div><button id="craftTakeButton" disabled>CRAFT</button></div>
+    </div>
+    <button id="craftClearButton" class="secondaryButton craftClear">CLEAR GRID</button>
+    <div class="inventoryHint">Select a recipe to auto-fill the grid, or add items from your inventory. Right-click a grid slot to return its item. Book upgrades expand your crafting grid.</div>
    </div>
   </div>
   <div class="inventoryHint">Book I starts at 2 × 2. Book II expands to 3 × 3, Book III to 4 × 4, and Book IV to 9 × 9. Each new book replaces the previous book and unlocks more recipes and items. Four separate trial dimensions unlock the upgrades.</div>
@@ -935,18 +971,34 @@ function renderCraftGrid(){
  document.getElementById("craftTakeButton").disabled=!r;
  document.getElementById("craftTakeButton").textContent=r?`CRAFT ${r.name.toUpperCase()}`:"CRAFT";
 }
+let recipeFilter="all";
+function recipeIsUnlocked(id,r){
+ return unlockedRecipes.has(id)&&(r.level<=craftLevel||(id.startsWith("craftBook")&&r.level===craftLevel+1&&trialCompleted>=craftLevel));
+}
+function recipeIsCraftable(r){
+ return gameMode==="creative"||Object.entries(r.needs).every(([type,count])=>(inventory[type]||0)>=count);
+}
 function renderRecipeBook(){
  const book=document.getElementById("recipeBook");if(!book)return;
  book.innerHTML="";
+ const query=(document.getElementById("recipeSearch")?.value||"").trim().toLowerCase();
+ let shown=0,total=0;
  for(const [id,r] of Object.entries(recipeDefinitions)){
-  const unlocked=unlockedRecipes.has(id)&&(r.level<=craftLevel||(id.startsWith("craftBook")&&r.level===craftLevel+1&&trialCompleted>=craftLevel));
+  const unlocked=recipeIsUnlocked(id,r),craftable=unlocked&&recipeIsCraftable(r);
+  if(recipeFilter==="craftable"&&!craftable)continue;
+  if(recipeFilter==="unlocked"&&!unlocked)continue;
+  const ingredients=Object.entries(r.needs).map(([k,v])=>`${v} ${itemInfo(k)?.name||k}`).join(" + ");
+  const discoverText=r.discover.map(k=>itemInfo(k)?.name||k).join(" ");
+  const haystack=(r.name+" "+id+" "+ingredients+" "+discoverText).toLowerCase();
+  if(query&&!haystack.includes(query))continue;
+  total++;
   const entry=document.createElement("button");
   entry.type="button";
-  entry.className="recipeEntry recipeButton"+(unlocked?"":" locked");
-  const ingredients=Object.entries(r.needs).map(([k,v])=>`${v} ${itemInfo(k)?.name||k}`).join(" + ");
-  entry.innerHTML=`<span>${unlocked?"📖":"🔒"} <b>${r.name}</b></span><small>${unlocked?ingredients:`Discover: ${r.discover.map(k=>itemInfo(k)?.name||k).join(" + ")}`}</small>`;
+  entry.className="recipeEntry recipeButton"+(unlocked?"":" locked")+(craftable?" craftable":"");
+  const detail=unlocked?ingredients:`Discover: ${discoverText}`;
+  entry.innerHTML=`<span>${unlocked?"📖":"🔒"} <b>${r.name}</b></span><small>${detail}</small><span class="recipeState">${!unlocked?"LOCKED":craftable?"✓ READY TO CRAFT":"MISSING INGREDIENTS"}</span>`;
   entry.disabled=!unlocked;
-  entry.title=unlocked?"Click to craft this recipe":"Discover this recipe first";
+  entry.title=unlocked?(craftable?"Click to craft this recipe":"You have discovered this recipe, but need more ingredients."):"Discover this recipe first";
   entry.addEventListener("click",()=>{
    if(!unlocked)return;
    const ingredientsNeeded=Object.entries(r.needs);
@@ -954,8 +1006,6 @@ function renderRecipeBook(){
     const missing=ingredientsNeeded.find(([type,count])=>(inventory[type]||0)<count);
     if(missing){showMessage(`Not enough ${itemInfo(missing[0])?.name||missing[0]}!`);return;}
    }
-   // The recipe book fills the crafting grid and consumes ingredients,
-   // just like selecting a recipe in Minecraft's recipe book.
    craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);
    let slot=0;
    for(const [type,count] of ingredientsNeeded)for(let n=0;n<count;n++)craftCells[slot++]=type;
@@ -963,8 +1013,11 @@ function renderRecipeBook(){
    renderInventory();
    document.getElementById("craftTakeButton").click();
   });
-  book.appendChild(entry);
+  book.appendChild(entry);shown++;
  }
+ document.getElementById("recipeCount").textContent=`${shown} recipes · ${unlockedRecipes.size} discovered`;
+ if(!shown){const empty=document.createElement("div");empty.className="recipeEmpty";empty.textContent=query?"No recipes match your search.":"No recipes in this filter yet.";book.appendChild(empty);}
+ document.querySelectorAll(".recipeFilter").forEach(button=>button.classList.toggle("active",button.dataset.filter===recipeFilter));
  const bookRoman=["I","II","III","IV"][craftLevel-1];
  document.getElementById("bookStatus").textContent=`📘 Crafting Book ${bookRoman} · ${unlockedRecipes.size} recipes discovered · ${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]} grid`;
  document.getElementById("trialPanel").style.display=trialCompleted>=4?"none":"block";
@@ -979,6 +1032,10 @@ function renderRecipeBook(){
 }
 function renderMobRoster(){const el=document.getElementById("mobRoster");if(!el)return;el.innerHTML="<b>CREATURE FIELD GUIDE</b><br>"+mobRoster.map(m=>`${hostileTypes.has(m.type)?"⚔️":"🌿"} <b>${m.type}</b> — ${m.role} · ${m.biome} · Drop: ${m.drop}`).join("<br>");}
 function renderCrafting(){renderCraftGrid();renderRecipeBook();renderMobRoster();}
+document.getElementById("recipeSearch").addEventListener("input",renderRecipeBook);
+document.querySelectorAll(".recipeFilter").forEach(button=>button.addEventListener("click",()=>{
+ recipeFilter=button.dataset.filter;renderRecipeBook();
+}));
 document.getElementById("craftTakeButton").addEventListener("click",()=>{
  const r=matchingRecipe();if(!r)return;
  craftCells.fill(null);
