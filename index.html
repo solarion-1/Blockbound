@@ -291,7 +291,7 @@ const blockTypes = {
  leaves:{name:"Leaves",emoji:"🍃",color:0x367c40},
  sand:{name:"Sand",emoji:"🟨",color:0xd6bd78},
  snow:{name:"Snow",emoji:"❄️",color:0xe5f1f4},
-  chest:{name:"Chest",emoji:"📦",color:0x9a642e},
+  chest:{name:"Chest",emoji:"📦",color:0x9a642e},furnace:{name:"Furnace",emoji:"🔥",color:0x55585b},
  coalOre:{name:"Coal Ore",emoji:"⚫",color:0x34383c},
  ironOre:{name:"Iron Ore",emoji:"🟠",color:0xb58d70},
  goldOre:{name:"Gold Ore",emoji:"🟡",color:0xe6b936},
@@ -313,7 +313,7 @@ const itemTypes={
  craftBook1:{name:"Crafting Book I",emoji:"📘"},craftBook2:{name:"Crafting Book II",emoji:"📗"},craftBook3:{name:"Crafting Book III",emoji:"📙"},craftBook4:{name:"Crafting Book IV",emoji:"📕"},
  wheatSeeds:{name:"Wheat Seeds",emoji:"🌱"},wheat:{name:"Wheat",emoji:"🌾"},bread:{name:"Bread",emoji:"🍞"},experience:{name:"Experience",emoji:"✨"},totem:{name:"Totem",emoji:"🪬"},bossKey:{name:"Ancient Key",emoji:"🗝️"},blueprint:{name:"Blueprint",emoji:"📐"},
  leather:{name:"Leather",emoji:"🟫"},feather:{name:"Feather",emoji:"🪶"},string:{name:"String",emoji:"🧵"},bone:{name:"Bone",emoji:"🦴"},slimeball:{name:"Slimeball",emoji:"🟢"},emerald:{name:"Emerald",emoji:"💚"},arrows:{name:"Arrows",emoji:"➶"},gunpowder:{name:"Gunpowder",emoji:"💥"},honey:{name:"Honey",emoji:"🍯"},wool:{name:"Wool",emoji:"🧶"},copper:{name:"Copper",emoji:"🟠"},prismarine:{name:"Prismarine",emoji:"🔷"},enderPearl:{name:"Ender Pearl",emoji:"🟣"},ancientCore:{name:"Ancient Core",emoji:"💠"},
- woodenBow:{name:"Wooden Bow",emoji:"🏹",tool:"bow",tier:1,speed:1,damage:5,maxDurability:80},shield:{name:"Shield",emoji:"🛡️",tool:"shield",maxDurability:180},ironArmor:{name:"Iron Armor",emoji:"🛡️",tool:"armor",tier:3,speed:1,damage:0,maxDurability:300},diamondArmor:{name:"Diamond Armor",emoji:"🛡️",tool:"armor",tier:4,speed:1,damage:0,maxDurability:600},
+ woodenBow:{name:"Wooden Bow",emoji:"🏹",tool:"bow",tier:1,speed:1,damage:5,maxDurability:80},shield:{name:"Shield",emoji:"🛡️",tool:"shield",maxDurability:180},furnace:{name:"Furnace",emoji:"🔥"},ironArmor:{name:"Iron Armor",emoji:"🛡️",tool:"armor",tier:3,speed:1,damage:0,maxDurability:300},diamondArmor:{name:"Diamond Armor",emoji:"🛡️",tool:"armor",tier:4,speed:1,damage:0,maxDurability:600},
  sticks:{name:"Sticks",emoji:"🥢"},
  ironIngot:{name:"Iron Ingot",emoji:"🔩"},goldIngot:{name:"Gold Ingot",emoji:"🟨"},
  woodenPickaxe:{name:"Wooden Pickaxe",emoji:"⛏️",tool:"pickaxe",tier:1,speed:2,damage:2,maxDurability:60},
@@ -634,7 +634,7 @@ const hotbarTypes=Array(9).fill(null);
 const inventory={
  wheatSeeds:0,wheat:0,bread:0,experience:0,totem:0,bossKey:0,blueprint:0,
  grass:0,dirt:0,stone:0,wood:0,leaves:0,sand:0,snow:0,
- coalOre:0,ironOre:0,goldOre:0,diamondOre:0,
+ coalOre:0,ironOre:0,goldOre:0,diamondOre:0,furnace:0,
  planks:0,stoneBricks:0,torches:0,rawMeat:0,cookedFood:0,chest:0,
  sticks:0,ironIngot:0,goldIngot:0,leather:0,feather:0,string:0,bone:0,slimeball:0,emerald:0,arrows:0,gunpowder:0,honey:0,wool:0,copper:0,prismarine:0,enderPearl:0,ancientCore:0,craftBook1:0,craftBook2:0,craftBook3:0,craftBook4:0,woodenBow:0,ironArmor:0,diamondArmor:0,shield:0,
  woodenPickaxe:0,stonePickaxe:0,ironPickaxe:0,goldPickaxe:0,diamondPickaxe:0,
@@ -871,6 +871,7 @@ let craftCells=Array(4).fill(null);
 let unlockedRecipes=new Set(["planks"]);
 let recipeDefinitions={
  wheatSeeds:{name:"Wheat Seeds",out:"wheatSeeds",amount:3,needs:{leaves:1},discover:["leaves"],level:1},
+ furnace:{name:"Furnace",out:"furnace",amount:1,needs:{stone:8},discover:["stone"],level:2},
  bread:{name:"Bread",out:"bread",amount:1,needs:{wheat:3},discover:["wheat"],level:1},
  shield:{name:"Shield",out:"shield",amount:1,needs:{planks:6,ironIngot:1},discover:["planks","ironIngot"],level:2},
  farmland:{name:"Farmland",out:"farmland",amount:2,needs:{dirt:2},discover:["dirt"],level:1},
@@ -1789,8 +1790,20 @@ function eatSelectedFood(){
  showMessage("Ate "+(itemTypes[type]?.name||type)+".");
  return true;
 }
+function useFurnace(){
+ const choice=window.prompt("FURNACE — Choose what to smelt:\n1 = Iron Ore → Iron Ingot\n2 = Gold Ore → Gold Ingot\n3 = Raw Meat → Cooked Food\n\nEach smelt uses 1 Coal.");
+ if(choice===null)return;
+ const options={"1":["ironOre","ironIngot","Iron Ingot"],"2":["goldOre","goldIngot","Gold Ingot"],"3":["rawMeat","cookedFood","Cooked Food"]};
+ const recipe=options[choice.trim()];
+ if(!recipe){showMessage("Choose 1, 2, or 3.");return;}
+ const [input,output,label]=recipe;
+ if(gameMode!=="creative"&&(!(inventory[input]>0)||!(inventory.coalOre>0))){showMessage("You need 1 "+(itemInfo(input)?.name||input)+" and 1 Coal.");return;}
+ if(gameMode!=="creative"){useItem(input,1);useItem("coalOre",1);}
+ addItem(output,1);saveWorldIfPlaying();showMessage("Smelted 1 "+label+"!");
+}
 function placeBlock(){
  if(!locked)return;
+ if(currentTarget&&currentTarget.block.type==="furnace"){useFurnace();return;}
  if(eatSelectedFood())return;
  if(!currentTarget)return;
 
