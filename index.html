@@ -1759,7 +1759,52 @@ function placeBlock(){
 // COMBAT
 // --------------------------------------------
 
+const arrowProjectiles=[];
+function shootArrow(){
+ const selected=hotbarTypes[selectedSlot],weapon=itemTypes[selected];
+ if(!weapon||weapon.tool!=="bow")return false;
+ if(player.attackCooldown>0)return true;
+ if(gameMode!=="creative"&&(inventory.arrows||0)<1){showMessage("You need arrows to use your bow.");return true;}
+ if(gameMode!=="creative")useItem("arrows",1);
+ player.attackCooldown=.65;
+ const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+ const start=camera.position.clone().addScaledVector(direction,.8);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.65,6),new THREE.MeshStandardMaterial({color:0x9b7950,metalness:.25,roughness:.65}));
+ mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+ mesh.position.copy(start);scene.add(mesh);
+ arrowProjectiles.push({mesh,velocity:direction.multiplyScalar(25),life:3,damage:weapon.damage||5,owner:selected});
+ damageTool(selected,1);
+ showMessage("Arrow fired!");
+ return true;
+}
+function updateArrowProjectiles(delta){
+ for(let i=arrowProjectiles.length-1;i>=0;i--){
+  const p=arrowProjectiles[i];
+  p.life-=delta;p.velocity.y-=9.8*delta;
+  p.mesh.position.addScaledVector(p.velocity,delta);
+  const pos=p.mesh.position;
+  let hit=false;
+  for(const c of creatures){
+   if(!c.alive)continue;
+   const target=c.group.position;
+   if(Math.hypot(pos.x-target.x,pos.z-target.z)<.72&&Math.abs(pos.y-(target.y+1))<1.05){
+    c.health-=p.damage;
+    const dx=target.x-pos.x,dz=target.z-pos.z,len=Math.hypot(dx,dz)||1;
+    c.knockbackX+=(dx/len)*3;c.knockbackZ+=(dz/len)*3;
+    if(c.health<=0)defeatCreature(c);else showMessage("Arrow hit "+c.type+"!");
+    hit=true;break;
+   }
+  }
+  if(getBlock(Math.round(pos.x),Math.round(pos.y),Math.round(pos.z))||pos.y<-.5||p.life<=0)hit=true;
+  if(hit){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();arrowProjectiles.splice(i,1);}
+  else p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),p.velocity.clone().normalize());
+ }
+}
+
 function attackCreature(){
+ const selectedWeapon=itemTypes[hotbarTypes[selectedSlot]];
+ if(selectedWeapon&&selectedWeapon.tool==="bow"){shootArrow();return;}
+
  if(!currentCreatureTarget){
   mineBlock();
   return;
@@ -2050,6 +2095,7 @@ function animate(){
  updateTarget();
  updateHeldMouseActions(delta);
  updateCreatures(delta);
+ updateArrowProjectiles(delta);
  updateFoodPickups();
  updateSurvival(delta);
  updateBiome();
