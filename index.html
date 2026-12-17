@@ -156,19 +156,19 @@ button:hover{filter:brightness(1.15)}
    LEFT CLICK — Mine / Attack<br>
    RIGHT CLICK — Place blocks<br>
    E — Inventory & crafting book<br>
-    Chests — Right-click to open<br>
-   1–9 — Select hotbar slot<br>
+    Chests — Right-click to open<br>Bed — Right-click at night to sleep<br>
+   1–9 — Select hotbar slot<br>Bed — Sleep at night to skip to morning<br>
    ESC — Pause
   </div>
   <div id="menuTools"><button id="fullscreenButton">FULLSCREEN</button><button id="qualityButton">QUALITY: AUTO</button></div>
-  <div id="version">BLOCKBOUND WEBPORT v1.4.0</div>
+  <div id="version">BLOCKBOUND WEBPORT v2.0</div>
  </div>
 </div>
 
 <div id="hud">
  <div id="crosshair"></div><div id="miningProgress"><div id="miningProgressFill"></div></div>
  <div id="topinfo">
-  BLOCKBOUND WEBPORT v1.4.0<br>
+  BLOCKBOUND WEBPORT v2.0<br>
   <span id="coordinates"></span><br>
   <span id="biomeLabel"></span><br>
   <span id="modeLabel"></span>
@@ -1807,7 +1807,16 @@ function interactWorldBlock(block){
  if(block.type==="furnace"){useFurnace();return true;}
  if(block.type==="bed"){
   spawnPoint.x=block.x;spawnPoint.y=block.y+1.1;spawnPoint.z=block.z+1.2;
-  showMessage("Respawn point set! Your bed is now your home.");saveWorldIfPlaying();return true;
+  if(typeof dayTime==="number"&&Math.sin(dayTime*Math.PI*2)<-.12){
+   dayTime=.25;
+   player.health=Math.min(20,player.health+6);
+   player.hunger=Math.min(20,player.hunger+4);
+   updateStatus();
+   showMessage("You slept through the night. Restored 6 health and 4 hunger!");
+  }else{
+   showMessage("Respawn point set! You can sleep here at night.");
+  }
+  saveWorldIfPlaying();return true;
  }
  if(block.type==="door"||block.type==="doorOpen"){
   const next=block.type==="door"?"doorOpen":"door";
@@ -2119,11 +2128,15 @@ function showMessage(text){
 // --------------------------------------------
 
 function updateBiome(){
+ const biome=getBiome(Math.floor(player.x),Math.floor(player.z));
  document.getElementById("biomeLabel").textContent=
-  "Biome: "+getBiome(Math.floor(player.x),Math.floor(player.z));
+  "Biome: "+biome+" | "+(typeof worldDimension!=="undefined"?worldDimension:"Overworld");
 
+ const hour=Math.floor((((dayTime||0)+.25)%1)*24);
+ const minute=Math.floor(((((dayTime||0)+.25)%1)*24-hour)*60);
+ const clockText=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
  document.getElementById("coordinates").textContent=
-  `X: ${Math.floor(player.x)} | Y: ${Math.floor(player.y)} | Z: ${Math.floor(player.z)}`;
+  `X: ${Math.floor(player.x)} | Y: ${Math.floor(player.y)} | Z: ${Math.floor(player.z)} | ${clockText}`;
 }
 
 // --------------------------------------------
