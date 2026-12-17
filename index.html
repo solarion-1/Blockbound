@@ -299,7 +299,7 @@ const blockTypes = {
  planks:{name:"Planks",emoji:"🪚",color:0xb68148},
  stoneBricks:{name:"Stone Bricks",emoji:"🧱",color:0x707b80},
  farmland:{name:"Farmland",emoji:"🟫",color:0x765033},wheatCrop:{name:"Wheat Crop",emoji:"🌾",color:0x83b944},
- glass:{name:"Glass",emoji:"🪟",color:0xb9e8ef},door:{name:"Door",emoji:"🚪",color:0x9a683b},
+ glass:{name:"Glass",emoji:"🪟",color:0xb9e8ef},door:{name:"Door",emoji:"🚪",color:0x9a683b},doorOpen:{name:"Open Door",emoji:"🚪",color:0xb58a58},
  fence:{name:"Fence",emoji:"🪵",color:0x9a683b},stairs:{name:"Stairs",emoji:"🪜",color:0x9a683b},
  slab:{name:"Slab",emoji:"🟫",color:0x9a683b},bed:{name:"Bed",emoji:"🛏️",color:0xc94b55},
  lever:{name:"Lever",emoji:"🕹️",color:0x777777},pressurePlate:{name:"Pressure Plate",emoji:"⬜",color:0x999999},
@@ -662,7 +662,7 @@ function saveWorld(){
   const data={
     version:20,mode:gameMode,blockboundStats:{...blockboundStats},blockboundAchievements:[...blockboundAchievements],worldDimension,equippedArmor,toolDurability:{...toolDurability},world:Array.from(world.values()),hotbar:[...hotbarTypes],inventoryOrder:[...inventoryOrder],selectedSlot,
     progression:{level:craftLevel,unlocked:[...unlockedRecipes],trialPassed,trialActive:false,trialKills:0,trialCompleted,craftCells:[...craftCells]},
-    player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger},
+    player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,spawnPoint:{...spawnPoint}},
     inventory:{...inventory},dayTime
   };
   try{
@@ -683,7 +683,7 @@ function continueSavedWorld(){
       }
     }
   }
-  if(savedData.player) Object.assign(player,savedData.player);
+  if(savedData.player){Object.assign(player,savedData.player);if(savedData.player.spawnPoint&&Number.isFinite(savedData.player.spawnPoint.x))Object.assign(spawnPoint,savedData.player.spawnPoint);}
   if(savedData.blockboundStats)Object.assign(blockboundStats,savedData.blockboundStats);
   if(Array.isArray(savedData.blockboundAchievements))savedData.blockboundAchievements.forEach(x=>blockboundAchievements.add(x));
   if(savedData.worldDimension)worldDimension=savedData.worldDimension;if(savedData.equippedArmor)equippedArmor=savedData.equippedArmor;
@@ -1483,6 +1483,7 @@ function updateStatus(){
   ((gameMode==="creative"?20:player.hunger)/20*100)+"%";
 }
 
+const spawnPoint={x:0,y:terrainHeight(0,8)-.5,z:8};
 function damagePlayer(amount){
  if(gameMode==="creative"||!gameStarted)return;
  player.health=Math.max(0,player.health-amount);
@@ -1491,7 +1492,7 @@ function damagePlayer(amount){
  if(player.health<=0){
   player.health=20;
   player.hunger=Math.max(8,player.hunger);
-  if(trialActive&&trialDimension){player.x=trialDimension.ox;player.z=trialDimension.oz;player.y=1.5;}else{player.x=0;player.z=8;player.y=terrainHeight(0,8)-.5;}
+  if(trialActive&&trialDimension){player.x=trialDimension.ox;player.z=trialDimension.oz;player.y=1.5;}else{player.x=spawnPoint.x;player.z=spawnPoint.z;player.y=spawnPoint.y;}
   player.velocityY=0;
   showMessage("You were defeated! You respawned.");
  }else{
@@ -1762,7 +1763,8 @@ function mineBlock(){
  if(b.type==="goldOre"&&tool&&tool.tier<3){showMessage("You need an iron-tier pickaxe or better.");return;}
  if(b.type==="diamondOre"&&tool&&tool.tier<3){showMessage("You need an iron-tier pickaxe or better.");return;}
  if(!removeBlock(b.x,b.y,b.z))return;
- if(b.type==="coalOre")addItem("coalOre",1);
+ if(b.type==="doorOpen")addItem("door",1);
+ else if(b.type==="coalOre")addItem("coalOre",1);
  else if(b.type==="ironOre")addItem("ironOre",1);
  else if(b.type==="goldOre")addItem("goldOre",1);
  else if(b.type==="diamondOre")addItem("diamondOre",1);
@@ -1801,9 +1803,22 @@ function useFurnace(){
  if(gameMode!=="creative"){useItem(input,1);useItem("coalOre",1);}
  addItem(output,1);saveWorldIfPlaying();showMessage("Smelted 1 "+label+"!");
 }
+function interactWorldBlock(block){
+ if(block.type==="furnace"){useFurnace();return true;}
+ if(block.type==="bed"){
+  spawnPoint.x=block.x;spawnPoint.y=block.y+1.1;spawnPoint.z=block.z+1.2;
+  showMessage("Respawn point set! Your bed is now your home.");saveWorldIfPlaying();return true;
+ }
+ if(block.type==="door"||block.type==="doorOpen"){
+  const next=block.type==="door"?"doorOpen":"door";
+  removeBlock(block.x,block.y,block.z);addBlock(next,block.x,block.y,block.z);rebuildWorld();
+  showMessage(next==="doorOpen"?"Door opened.":"Door closed.");saveWorldIfPlaying();return true;
+ }
+ return false;
+}
 function placeBlock(){
  if(!locked)return;
- if(currentTarget&&currentTarget.block.type==="furnace"){useFurnace();return;}
+ if(currentTarget&&interactWorldBlock(currentTarget.block))return;
  if(eatSelectedFood())return;
  if(!currentTarget)return;
 
