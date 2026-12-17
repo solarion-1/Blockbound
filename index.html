@@ -2167,6 +2167,159 @@ window.addEventListener("keydown",e=>{if(e.repeat||inventoryOpen||!gameStarted)r
 const baseDefeatCreature=defeatCreature;
 defeatCreature=function(c){if(c&&c.alive&&hostileTypes.has(c.type)){blockboundStats.mobsDefeated++;if(c.type==="warden"&&worldDimension==="End"){blockboundStats.bossesDefeated++;addItem("bossKey",1);achievement("ender","The End?");}}baseDefeatCreature(c);};
 function blockboundTick(dt){tickCrops(dt);}
+
+ // ============================================
+ // INTERACTIVE BLOCKS + CREATURE MODEL PASS
+ // ============================================
+ blockTypes.ladder={name:"Ladder",emoji:"🪜",color:0x9a683b};
+ itemTypes.ladder={name:"Ladder",emoji:"🪜"};
+ inventory.ladder=0;
+ if(recipeDefinitions)recipeDefinitions.ladder={name:"Ladder",output:"ladder",count:3,ingredients:{sticks:7},level:1,discover:["sticks"]};
+ const chestStorage={};
+ let openChestKey=null;
+ const chestPanel=document.createElement("div");
+ chestPanel.id="chestPanel";
+ chestPanel.style.cssText="display:none;position:fixed;z-index:40;inset:0;background:#050b10dd;align-items:center;justify-content:center;padding:16px;color:white";
+ chestPanel.innerHTML='<div style="width:min(560px,100%);max-height:85vh;overflow:auto;background:#18251f;border:2px solid #8aa18d;border-radius:12px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:#9be1a4">CHEST</h2><button id="chestClose">CLOSE</button></div><p style="color:#b9c6bd;font-size:12px">Click an item below to move one stack into or out of this chest.</p><div id="chestItems" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:7px"></div></div>';
+ document.body.appendChild(chestPanel);
+ document.getElementById("chestClose").onclick=()=>{chestPanel.style.display="none";openChestKey=null;saveWorldIfPlaying();};
+ function renderChest(){
+  const box=document.getElementById("chestItems");box.innerHTML="";
+  const store=chestStorage[openChestKey]||(chestStorage[openChestKey]={});
+  for(const type of itemList){
+   const count=inventory[type]||0,stored=store[type]||0;if(!count&&!stored)continue;
+   const button=document.createElement("button");
+   button.style.cssText="min-height:55px;background:#304638;color:#fff;font-size:11px";
+   button.textContent=(itemInfo(type)?.emoji||"▪")+" "+(itemInfo(type)?.name||type)+"\nBag: "+count+" | Chest: "+stored;
+   button.onclick=()=>{
+    if(inventory[type]>0){const amount=Math.min(64,inventory[type]);inventory[type]-=amount;store[type]=(store[type]||0)+amount;showMessage("Stored "+amount+" "+(itemInfo(type)?.name||type)+".");}
+    else if(store[type]>0){const amount=Math.min(64,store[type]);store[type]-=amount;addItem(type,amount);showMessage("Took "+amount+" "+(itemInfo(type)?.name||type)+".");}
+    renderChest();renderHotbar();renderInventory();saveWorldIfPlaying();
+   };
+   box.appendChild(button);
+  }
+  if(!box.children.length)box.innerHTML='<p style="color:#b9c6bd">This chest is empty. Put items in your inventory first.</p>';
+ }
+ function openChest(block){
+  openChestKey=key(block.x,block.y,block.z);if(!chestStorage[openChestKey])chestStorage[openChestKey]={};
+  renderChest();chestPanel.style.display="flex";
+ }
+ const baseInteractWorldBlock=interactWorldBlock;
+ interactWorldBlock=function(block){
+  if(block.type==="chest"){openChest(block);return true;}
+  if(block.type==="furnace"){openFurnace(block);return true;}
+  return baseInteractWorldBlock(block);
+ };
+ const furnaceQueues={};
+ function openFurnace(block){
+  const choice=window.prompt("FURNACE\n1 Iron Ore → Iron Ingot\n2 Gold Ore → Gold Ingot\n3 Raw Meat → Cooked Food\n\nEach smelt takes 5 seconds and uses 1 Coal.");
+  if(choice===null)return;
+  const recipes={"1":["ironOre","ironIngot"],"2":["goldOre","goldIngot"],"3":["rawMeat","cookedFood"]},r=recipes[choice.trim()];
+  if(!r){showMessage("Choose 1, 2, or 3.");return;}
+  if(gameMode!=="creative"&&(!(inventory[r[0]]>0)||!(inventory.coalOre>0))){showMessage("You need the input item and 1 Coal.");return;}
+  if(gameMode!=="creative"){useItem(r[0],1);useItem("coalOre",1);}
+  const id=key(block.x,block.y,block.z);if(!furnaceQueues[id])furnaceQueues[id]=[];
+  furnaceQueues[id].push({output:r[1],remaining:5});showMessage("Smelting started — 5 seconds.");saveWorldIfPlaying();
+ }
+ function tickFurnaces(dt){
+  for(const id of Object.keys(furnaceQueues)){
+   const q=furnaceQueues[id];for(let i=q.length-1;i>=0;i--){q[i].remaining-=dt;if(q[i].remaining<=0){addItem(q[i].output,1);q.splice(i,1);showMessage("Furnace finished smelting!");}}
+   if(!q.length)delete furnaceQueues[id];
+  }
+ }
+ const baseSaveBlockbound=saveWorld;
+ saveWorld=function(){baseSaveBlockbound();if(!gameStarted||trialActive)return;try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const d=JSON.parse(raw);d.chestStorage=chestStorage;d.furnaceQueues=furnaceQueues;localStorage.setItem(SAVE_KEY,JSON.stringify(d));savedData=d;}}catch(e){console.warn("Blockbound storage save issue",e);}};
+ const baseContinueBlockbound=continueSavedWorld;
+ continueSavedWorld=function(){baseContinueBlockbound();if(savedData?.chestStorage)Object.assign(chestStorage,savedData.chestStorage);if(savedData?.furnaceQueues)Object.assign(furnaceQueues,savedData.furnaceQueues);};
+ // Open doors become thin panels and no longer block movement; ladders are climbable.
+ const baseRebuildBlockbound=rebuildWorld;
+ rebuildWorld=function(){
+  baseRebuildBlockbound();
+  for(const type of ["doorOpen","ladder"]){
+   const old=worldMeshes[type];if(!old)continue;
+   const blocks=old.userData.blocks||[];
+   const mesh=new THREE.InstancedMesh(cubeGeometry,materials[type],blocks.length),dummy=new THREE.Object3D();
+   blocks.forEach((b,i)=>{
+    dummy.position.set(b.x,b.y,b.z);
+    if(type==="doorOpen"){dummy.rotation.y=Math.PI/2;dummy.scale.set(.12,1,.92);}
+    else{dummy.rotation.y=0;dummy.scale.set(.78,.94,.12);dummy.position.z=b.z+.39;}
+    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+   });
+   mesh.instanceMatrix.needsUpdate=true;mesh.userData.blocks=blocks;scene.remove(old);scene.add(mesh);worldMeshes[type]=mesh;
+  }
+ };
+ const baseCollidesBlockbound=collidesAt;
+ collidesAt=function(x,y,z){
+  const minX=Math.floor(x-PLAYER_RADIUS-.5),maxX=Math.floor(x+PLAYER_RADIUS+.5),minY=Math.floor(y-.5),maxY=Math.floor(y+PLAYER_HEIGHT-.5),minZ=Math.floor(z-PLAYER_RADIUS-.5),maxZ=Math.floor(z+PLAYER_RADIUS+.5);
+  for(let bx=minX;bx<=maxX;bx++)for(let by=minY;by<=maxY;by++)for(let bz=minZ;bz<=maxZ;bz++){
+   const b=getBlock(bx,by,bz);if(!b||b.type==="doorOpen"||b.type==="ladder")continue;
+   if(Math.abs(x-bx)<PLAYER_RADIUS+.5&&Math.abs(z-bz)<PLAYER_RADIUS+.5&&y<by+.5&&y+PLAYER_HEIGHT>by-.5)return true;
+  }return false;
+ };
+ const baseUpdatePlayerBlockbound=updatePlayer;
+ updatePlayer=function(dt){
+  baseUpdatePlayerBlockbound(dt);
+  if(!locked)return;
+  const bx=Math.round(player.x),bz=Math.round(player.z),by=Math.floor(player.y+.4);
+  let onLadder=false;
+  for(let x=bx-1;x<=bx+1;x++)for(let y=by-1;y<=by+1;y++)for(let z=bz-1;z<=bz+1;z++)if(getBlock(x,y,z)?.type==="ladder"&&Math.hypot(player.x-x,player.z-z)<.95)onLadder=true;
+  if(onLadder&&(keys.KeyW||keys.Space||keys.KeyS)){
+   player.velocityY=0;player.grounded=true;
+   if(keys.KeyW||keys.Space)player.y+=3.1*dt;
+   if(keys.KeyS)player.y-=2.2*dt;
+   camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);
+  }
+ };
+ // Species silhouettes: preserve the existing cow model and add recognizable anatomy to other mobs.
+ const baseCreateCreatureBlockbound=createCreature;
+ createCreature=function(type,x,z,arena){
+  baseCreateCreatureBlockbound(type,x,z,arena);
+  const c=creatures[creatures.length-1];if(!c||c.type!==type)return;
+  const g=c.group,m=creatureMaterials;
+  if(type==="pig"){
+   part(g,m.face,0,1.12,-.82,.38,.27,.16);
+   for(const ex of [-.14,.14])part(g,m.dark,ex,1.13,-.91,.055,.08,.025);
+   for(const ex of [-.24,.24])part(g,m.face,ex,1.65,-.38,.16,.28,.12);
+  }else if(type==="sheep"){
+   for(let i=0;i<7;i++){const a=i*Math.PI*2/7;part(g,m.sheep,Math.cos(a)*.42,.95,Math.sin(a)*.42,.48,.48,.48);}
+   part(g,m.face,0,1.3,-.65,.36,.42,.34);
+  }else if(type==="chicken"){
+   part(g,m.meat,0,1.4,-.74,.23,.13,.24);
+   part(g,m.face,-.22,1.64,-.34,.12,.2,.12);part(g,m.face,.22,1.64,-.34,.12,.2,.12);
+   part(g,m.dark,-.42,.78,0,.38,.08,.55);part(g,m.dark,.42,.78,0,.38,.08,.55);
+  }else if(type==="wolf"){
+   part(g,m.face,0,1.08,-.83,.34,.22,.48);
+   part(g,m.dark,0,.98,-1.06,.16,.12,.08);
+   part(g,m.face,0,.58,.62,.18,.2,.65);
+   for(const ex of [-.2,.2])part(g,m.dark,ex,1.28,-.55,.055,.055,.04);
+  }else if(type==="zombie"||type==="drowned"){
+   part(g,m.face,0,1.4,-.7,.16,.1,.05);
+   for(const ex of [-.55,.55])part(g,m[type==="drowned"?"dark":"face"],ex,.9,-.18,.22,.7,.22);
+  }else if(type==="skeleton"){
+   for(const yy of [.72,.9,1.08])part(g,m.face,0,yy,-.49,.48,.045,.05);
+   for(const ex of [-.58,.58])part(g,m.face,ex,.95,-.12,.12,.68,.12);
+   part(g,m.dark,0,1.35,-.53,.07,.08,.04);
+  }else if(type==="creeper"){
+   for(const ex of [-.24,.24])for(const ez of [-.24,.24])part(g,m.dark,ex,.18,ez,.22,.32,.22);
+  }else if(type==="enderman"){
+   for(const ex of [-.28,.28])part(g,mat,ex,.85,0,.13,1.05,.13);
+   for(const ex of [-.19,.19])part(g,m.meat,ex,1.37,-.72,.11,.045,.035);
+  }else if(type==="witch"){
+   part(g,m.face,0,1.2,-.68,.12,.1,.05);part(g,mat,0,1.95,-.38,.12,.35,.12);
+  }else if(type==="ironGolem"){
+   for(const ex of [-.58,.58])part(g,mat,ex,.95,0,.3,1.1,.3);
+   part(g,m.meat,0,1.42,-.52,.16,.09,.05);
+  }else if(type==="guardian"){
+   part(g,m.eye,0,.78,-.58,.22,.22,.08);
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;part(g,mat,Math.cos(a)*.58,.7,Math.sin(a)*.58,.18,.18,.65);}
+  }else if(type==="rabbit"){
+   part(g,m.face,0,1.1,-.55,.25,.22,.2);
+   for(const ex of [-.12,.12])part(g,mat,ex,1.7,-.48,.09,.58,.09);
+  }
+ };
+ const baseTickBlockbound=blockboundTick;
+ blockboundTick=function(dt){baseTickBlockbound(dt);tickFurnaces(dt);};
+ // Chest clicks are one-shot actions, not repeated every held-right-click frame.
  // --------------------------------------------
  // GAME LOOP
  // --------------------------------------------
