@@ -656,7 +656,33 @@ function rebuildWorld(){
  const groups={};
  for(const type in blockTypes) groups[type]=[];
 
- for(const block of world.values()) groups[block.type].push(block);
+ const waterVertices=[],waterIndices=[];
+ // Water is rendered as a continuous animated surface, not as solid-looking cubes.
+ for(const block of world.values()){
+  if(block.type==="water"){
+   const base=waterVertices.length/3,steps=4;
+   for(let iz=0;iz<=steps;iz++)for(let ix=0;ix<=steps;ix++)
+    waterVertices.push(block.x-.5+ix/steps,block.y+.505,block.z-.5+iz/steps);
+   for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){
+    const p=base+iz*(steps+1)+ix;
+    waterIndices.push(p,p+steps+1,p+1,p+1,p+steps+1,p+steps+2);
+   }
+  }else groups[block.type].push(block);
+ }
+ if(waterVertices.length){
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(waterVertices,3));
+  geometry.setIndex(waterIndices);
+  const waterMaterial=new THREE.ShaderMaterial({
+   transparent:true,depthWrite:false,side:THREE.DoubleSide,
+   uniforms:{uTime:{value:0}},
+   vertexShader:`uniform float uTime; varying vec3 vPos; void main(){vec3 p=position;p.y+=sin(p.x*1.35+uTime*1.25)*.035+cos(p.z*1.1-uTime)*.025;vPos=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+   fragmentShader:`varying vec3 vPos;void main(){float ripple=sin(vPos.x*2.0+vPos.z*1.7)*.035;gl_FragColor=vec4(0.12,0.48+ripple,0.72,0.48);}`
+  });
+  const waterMesh=new THREE.Mesh(geometry,waterMaterial);
+  waterMesh.userData.isAnimatedWater=true;
+  scene.add(waterMesh);worldMeshes.water=waterMesh;
+ }
 
  for(const type in groups){
   const blocks=groups[type];
@@ -3000,6 +3026,9 @@ function animate(){
  updateDayNight(delta);
  updateWeather(delta);
  blockboundTick(delta);
+
+ const waterSurface=worldMeshes.water;
+ if(waterSurface?.material?.uniforms?.uTime)waterSurface.material.uniforms.uTime.value+=delta;
 
  renderer.render(scene,camera);
 }
