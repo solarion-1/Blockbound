@@ -2569,6 +2569,67 @@ function addOverworldLandmarks(){
 addOverworldLandmarks();
 rebuildWorld();
 
+
+ // ============================================
+ // BLOCKBOUND 2.1 — ADVANCEMENTS & EXPLORATION LOG
+ // Press J to open the journal. Progress is stored with the existing world save.
+ // ============================================
+ blockboundStats.visitedBiomes=Array.isArray(blockboundStats.visitedBiomes)?blockboundStats.visitedBiomes:[];
+ blockboundStats.visitedDimensions=Array.isArray(blockboundStats.visitedDimensions)?blockboundStats.visitedDimensions:["Overworld"];
+ const advancementGoals=[
+  {id:"first_mine",name:"Getting Started",desc:"Mine your first 10 blocks.",stat:"blocksMined",goal:10},
+  {id:"stone_builder",name:"Stone Builder",desc:"Place 25 blocks.",stat:"blocksPlaced",goal:25},
+  {id:"deep_miner",name:"Deep Miner",desc:"Mine 250 blocks.",stat:"blocksMined",goal:250},
+  {id:"master_builder",name:"Master Builder",desc:"Place 250 blocks.",stat:"blocksPlaced",goal:250},
+  {id:"first_blood",name:"Monster Hunter",desc:"Defeat 5 hostile creatures.",stat:"mobsDefeated",goal:5},
+  {id:"slayer",name:"Mob Slayer",desc:"Defeat 50 hostile creatures.",stat:"mobsDefeated",goal:50},
+  {id:"farmer",name:"Green Thumb",desc:"Harvest 10 crops.",stat:"cropsHarvested",goal:10},
+  {id:"farmland",name:"Master Farmer",desc:"Harvest 50 crops.",stat:"cropsHarvested",goal:50},
+  {id:"boss",name:"Boss Breaker",desc:"Defeat a major boss.",stat:"bossesDefeated",goal:1},
+  {id:"wanderer",name:"Wanderer",desc:"Visit 3 different biomes.",kind:"biomes",goal:3},
+  {id:"cartographer",name:"Cartographer",desc:"Visit 7 different biomes.",kind:"biomes",goal:7},
+  {id:"dimension_hopper",name:"Beyond the Overworld",desc:"Visit another dimension.",kind:"dimensions",goal:2},
+  {id:"multiverse",name:"World Traveler",desc:"Visit all 3 dimensions.",kind:"dimensions",goal:3}
+ ];
+ function checkAdvancements(){
+  const biome=getBiome(Math.floor(player.x),Math.floor(player.z));
+  if(!blockboundStats.visitedBiomes.includes(biome))blockboundStats.visitedBiomes.push(biome);
+  if(!blockboundStats.visitedDimensions.includes(worldDimension))blockboundStats.visitedDimensions.push(worldDimension);
+  for(const goal of advancementGoals){
+   if(blockboundAchievements.has(goal.id))continue;
+   const value=goal.kind==="biomes"?blockboundStats.visitedBiomes.length:goal.kind==="dimensions"?blockboundStats.visitedDimensions.length:(blockboundStats[goal.stat]||0);
+   if(value>=goal.goal)achievement(goal.id,goal.name);
+  }
+ }
+ const journal=document.createElement("div");
+ journal.id="advancementJournal";
+ journal.style.cssText="display:none;position:fixed;z-index:80;inset:0;background:#050b10e8;align-items:center;justify-content:center;padding:16px;color:#f1f6ef;font-family:Arial,sans-serif";
+ journal.innerHTML='<section style="width:min(720px,100%);max-height:88vh;overflow:auto;background:#18251f;border:2px solid #8aa18d;border-radius:14px;padding:20px;box-shadow:0 18px 60px #000b"><header style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div><div style="font-size:11px;letter-spacing:3px;color:#9be1a4">BLOCKBOUND JOURNAL</div><h2 style="margin:5px 0 0;color:#e5f2e7">Advancements & Exploration</h2></div><button id="journalClose">CLOSE (J)</button></header><p id="journalSummary" style="color:#b9c6bd;font-size:12px"></p><div id="journalGoals" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px"></div><div style="margin-top:14px;padding:12px;background:#101a16;border-radius:8px;color:#b9c6bd;font-size:12px"><b style="color:#9be1a4">Exploration</b><p id="journalExplore" style="margin:7px 0 0"></p></div></section>';
+ document.body.appendChild(journal);
+ function renderJournal(){
+  const completed=advancementGoals.filter(g=>blockboundAchievements.has(g.id)).length;
+  document.getElementById("journalSummary").textContent=completed+" / "+advancementGoals.length+" advancements completed · J to close";
+  const grid=document.getElementById("journalGoals");grid.innerHTML="";
+  for(const g of advancementGoals){
+   const value=g.kind==="biomes"?blockboundStats.visitedBiomes.length:g.kind==="dimensions"?blockboundStats.visitedDimensions.length:(blockboundStats[g.stat]||0);
+   const done=blockboundAchievements.has(g.id),pct=Math.min(100,value/g.goal*100);
+   const card=document.createElement("article");
+   card.style.cssText="padding:12px;background:#24352b;border:1px solid "+(done?"#9bc77a":"#526657")+";border-radius:8px;opacity:"+(done?"1":".88");
+   card.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b style="color:'+(done?"#bce69a":"#e5f2e7")+'">'+(done?"✓ ":"")+g.name+'</b><small style="color:#aebfae">'+Math.min(value,g.goal)+'/'+g.goal+'</small></div><p style="margin:6px 0 9px;color:#b9c6bd;font-size:11px">'+g.desc+'</p><div style="height:6px;background:#101a16;border-radius:8px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#8bc878"></div></div>';
+   grid.appendChild(card);
+  }
+  document.getElementById("journalExplore").textContent="Biomes: "+(blockboundStats.visitedBiomes.join(", ")||"None yet")+" · Dimensions: "+blockboundStats.visitedDimensions.join(", ");
+ }
+ function openJournal(){renderJournal();journal.style.display="flex";if(document.pointerLockElement)document.exitPointerLock();}
+ function closeJournal(){journal.style.display="none";if(gameStarted&&!inventoryOpen)renderer.domElement.requestPointerLock();}
+ document.getElementById("journalClose").addEventListener("click",closeJournal);
+ journal.addEventListener("click",e=>{if(e.target===journal)closeJournal();});
+ window.addEventListener("keydown",e=>{
+  if(e.code==="KeyJ"&&!e.repeat&&gameStarted&&!inventoryOpen){e.preventDefault();if(journal.style.display==="flex")closeJournal();else openJournal();}
+ });
+ const previousBlockboundTick21=blockboundTick;
+ blockboundTick=function(dt){previousBlockboundTick21(dt);checkAdvancements();};
+
 function animate(){
  requestAnimationFrame(animate);
  const delta=Math.min(clock.getDelta(),.05);
