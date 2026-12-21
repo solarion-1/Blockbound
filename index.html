@@ -2700,7 +2700,7 @@ buildDimensionLandmarks=function(name){
   for(let dy=2;dy<=4;dy++){addBlock("obsidian",-1,y+dy,-4);addBlock("obsidian",2,y+dy,-4);}
   for(let dx=0;dx<=1;dx++)for(let dy=2;dy<=4;dy++)addBlock("netherPortal",dx,y+dy,-4);
   // Lava channels, basalt-like pillars, and a small warped-grove patch.
-  for(let x=-24;x<=-12;x++)for(let z=-5;z<=5;z++)if((x+z)%3!==0)addBlock("lava",x,y-1,z);
+  for(let x=-24;x<=-12;x++)for(let z=-5;z<=5;z++)if((x+z)%3!==0)addBlock("netherrack",x,y-1,z);
   for(const [x,z,h] of [[-20,-8,7],[-15,-10,5],[-23,8,9],[25,-8,6],[27,7,8]]){
    for(let dy=0;dy<h;dy++)addBlock("stone",x,y+dy,z);
    addBlock("glowstone",x,y+h,z);
