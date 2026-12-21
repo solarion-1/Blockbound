@@ -2812,6 +2812,42 @@ mobRoster.push(
 );
 renderMobRoster();
 
+
+// ============================================
+// BLOCKBOUND 2.5 — CORAL REEFS & UNDERWATER PLANTS
+// Deterministic ocean-floor features are generated with each new chunk.
+// ============================================
+Object.assign(blockTypes,{
+ coralBlock:{name:"Coral",emoji:"🪸",color:0xe8799a},
+ coralFan:{name:"Coral Fan",emoji:"🌺",color:0xf1a2bd},
+ seagrass:{name:"Seagrass",emoji:"🌿",color:0x4ca66b},
+ kelp:{name:"Kelp",emoji:"🌱",color:0x347b52}
+});
+const previousGenerateChunk25=generateChunk;
+generateChunk=function(chunkX,chunkZ){
+ previousGenerateChunk25(chunkX,chunkZ);
+ const sx=chunkX*CHUNK_SIZE,sz=chunkZ*CHUNK_SIZE;
+ for(let x=sx;x<sx+CHUNK_SIZE;x++){
+  for(let z=sz;z<sz+CHUNK_SIZE;z++){
+   if(getBiome(x,z)!=="Ocean")continue;
+   const n=hashNoise(x,7,z);
+   if(n>.89){
+    // Reef clusters sit on the sandy seabed beneath the water column.
+    const reefColor=n>.965?0xe9a1c0:n>.93?0xe5a34e:0x8e78cf;
+    const reefType="coralBlock";
+    addBlock(reefType,x,0,z);
+    if(hashNoise(x,3,z)>.45)addBlock("coralFan",x,1,z);
+    if(hashNoise(x,5,z)>.62)addBlock("coralBlock",x+1,0,z);
+   }else if(n>.79){
+    addBlock("seagrass",x,1,z);
+   }else if(n>.72){
+    const height=2+Math.floor(hashNoise(x,11,z)*3);
+    for(let y=1;y<=height;y++)addBlock("kelp",x,y,z);
+   }
+  }
+ }
+};
+
 function animate(){
  requestAnimationFrame(animate);
  const delta=Math.min(clock.getDelta(),.05);
