@@ -2444,6 +2444,131 @@ function blockboundTick(dt){tickCrops(dt);}
 
 const clock=new THREE.Clock();
 
+
+// BLOCKBOUND EXPANSION: DIMENSION BIOMES, STRUCTURES, MOBS, AND SWIMMING
+blockTypes.netherrack={name:"Netherrack",emoji:"🟥",color:0x8f342c};
+blockTypes.glowstone={name:"Glowstone",emoji:"✨",color:0xf4c76b};
+blockTypes.endStone={name:"End Stone",emoji:"🟨",color:0xd8d19a};
+blockTypes.obsidian={name:"Obsidian",emoji:"⬛",color:0x211b3d};
+for(const t of ["netherrack","glowstone","endStone","obsidian"])materials[t]=new THREE.MeshStandardMaterial({color:blockTypes[t].color,roughness:.92});
+creatureMaterials.ghast=new THREE.MeshStandardMaterial({color:0xe8e2df});
+creatureMaterials.piglin=new THREE.MeshStandardMaterial({color:0xb77b65});
+creatureMaterials.magmaCube=new THREE.MeshStandardMaterial({color:0xd94a22});
+creatureMaterials.shulker=new THREE.MeshStandardMaterial({color:0x8764a5});
+creatureMaterials.endermite=new THREE.MeshStandardMaterial({color:0x9b56b5});
+for(const t of ["ghast","piglin","magmaCube","shulker","endermite"])hostileTypes.add(t);
+mobRoster.push(
+ {type:"ghast",role:"Hostile",biome:"Nether wastes",drop:"Gunpowder"},
+ {type:"piglin",role:"Hostile",biome:"Nether fortress",drop:"Gold"},
+ {type:"magmaCube",role:"Hostile",biome:"Nether lava fields",drop:"Magma"},
+ {type:"shulker",role:"Hostile",biome:"End cities",drop:"Ender pearls"},
+ {type:"endermite",role:"Hostile",biome:"The End",drop:"Ender pearls"}
+);
+function buildDimensionLandmarks(name){
+ const y= name==="Nether"?5:12, floor=name==="Nether"?"netherrack":"endStone";
+ // A safe arrival platform with a lit landmark tower.
+ for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++)addBlock(floor,x,y,z);
+ for(let h=1;h<=5;h++){addBlock("obsidian",-5,y+h,-5);addBlock("obsidian",5,y+h,-5);addBlock("obsidian",-5,y+h,5);addBlock("obsidian",5,y+h,5);}
+ for(let h=1;h<=4;h++)addBlock("glowstone",0,y+h,0);
+ if(name==="Nether"){
+  // Fortress bridge and towers.
+  for(let x=8;x<=22;x++)for(let z=-2;z<=2;z++)addBlock("stoneBricks",x,y-1,z);
+  for(const x of [10,20])for(let h=0;h<7;h++)for(const z of [-2,2])addBlock("stoneBricks",x,y+h,z);
+  for(let x=12;x<=18;x++)addBlock("glowstone",x,y+1,0);
+  for(let x=-15;x<=-9;x++)for(let z=9;z<=15;z++)if(x===-15||x===-9||z===9||z===15)addBlock("netherrack",x,y+1,z);
+ }else{
+  // End island chain and a compact End City-like tower.
+  for(let island=0;island<4;island++){const cx=14+island*9,cz=(island%2?8:-8);for(let x=-3;x<=3;x++)for(let z=-3;z<=3;z++)if(x*x+z*z<=12)addBlock("endStone",cx+x,y-2+Math.floor((12-x*x-z*z)/5),cz+z);}
+  for(let h=0;h<10;h++)for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)if(Math.abs(x)===2||Math.abs(z)===2)addBlock("endStone",18+x,y+h,18+z);
+  for(let h=2;h<9;h+=3)addBlock("glowstone",18,y+h,18);
+ }
+ rebuildWorld();
+}
+const originalTravelDimension=travelDimension;
+travelDimension=function(name){
+ if(trialActive||!["Overworld","Nether","End"].includes(name))return;
+ if(name===worldDimension)return;
+ if(name==="Overworld"){
+  if(dimensionReturn)Object.assign(player,dimensionReturn);
+  dimensionReturn=null;
+ }else{
+  if(worldDimension==="Overworld")dimensionReturn={x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch};
+  player.x=0;player.z=0;player.y=name==="Nether"?5.5:12.5;player.velocityY=0;
+ }
+ worldDimension=name;
+ if(name!=="Overworld"){
+  buildDimensionLandmarks(name);
+  if(name==="Nether"){
+   createCreature("ghast",player.x+12,player.z+8);
+   createCreature("piglin",player.x+17,player.z-3);
+   createCreature("magmaCube",player.x-12,player.z+7);
+   createCreature("piglin",player.x-15,player.z-8);
+   showMessage("Entered the Nether! Find the fortress and watch for lava.");
+  }else{
+   createCreature("endermite",player.x+12,player.z+8);
+   createCreature("shulker",player.x+18,player.z+18);
+   createCreature("enderman",player.x-12,player.z-7);
+   if(!bossSpawned){createCreature("warden",player.x+8,player.z+8);bossSpawned=true;}
+   showMessage("Entered the End! Explore the islands and defeat the guardian.");
+  }
+ }else{ensureChunksAround(player.x,player.z,CHUNK_RADIUS);rebuildWorld();showMessage("Returned to the Overworld.");}
+ camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);saveWorldIfPlaying();
+};
+const originalUpdatePlayer=updatePlayer;
+updatePlayer=function(delta){
+ const wet=isPlayerSubmerged();
+ if(wet&&locked){
+  if(keys.Space)player.velocityY=Math.min(3.2,player.velocityY+14*delta);
+  else if(keys.KeyC)player.velocityY=Math.max(-2.5,player.velocityY-10*delta);
+  else player.velocityY=Math.max(-1.8,player.velocityY-2.5*delta);
+  const before=player.y;
+  originalUpdatePlayer(delta);
+  if(player.y<before-.12)player.y=before-.12;
+ }else originalUpdatePlayer(delta);
+};
+const originalCreateCreature=createCreature;
+createCreature=function(type,x,z,arena=null){
+ if(!creatureMaterials[type])creatureMaterials[type]=creatureMaterials.zombie;
+ const before=creatures.length;
+ originalCreateCreature(type,x,z,arena);
+ const c=creatures[before];if(!c)return;
+ if(type==="ghast"){c.health=18;c.speed=.65;c.group.scale.setScalar(1.8);}
+ if(type==="piglin"){c.health=12;c.speed=1.55;}
+ if(type==="magmaCube"){c.health=15;c.speed=1.25;}
+ if(type==="shulker"){c.health=20;c.speed=.45;}
+ if(type==="endermite"){c.health=5;c.speed=2.4;}
+};
+const oldDrops=defeatCreature;
+defeatCreature=function(c){
+ if(c&&c.alive){
+  if(c.type==="piglin")addItem("goldIngot",1+Math.floor(Math.random()*2));
+  if(c.type==="ghast")addItem("gunpowder",2);
+  if(c.type==="shulker"||c.type==="endermite")addItem("enderPearl",1);
+  if(c.type==="magmaCube")addItem("slimeball",2);
+ }
+ oldDrops(c);
+};
+// Keep aquatic life in the ocean biome instead of the starting village.
+const fishSpawnRecords=creatures.filter(c=>c.type==="fish");
+for(const c of fishSpawnRecords){scene.remove(c.group);creatures.splice(creatures.indexOf(c),1);}
+function spawnOceanLife(){
+ for(const [type,x,z] of [["fish",258,0],["fish",260,3],["fish",255,-4],["drowned",262,5],["guardian",267,-3]])createCreature(type,x,z);
+}
+spawnOceanLife();
+// Extra landmarks in the Overworld: desert temple, woodland ruin, and a mine entrance.
+function addOverworldLandmarks(){
+ const templeX=92,templeZ=12,ty=terrainHeight(templeX,templeZ);
+ for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++)if(Math.abs(x)===4||Math.abs(z)===4)addBlock("sand",templeX+x,ty,templeZ+z);
+ for(let h=1;h<=5;h++)for(const [x,z] of [[-4,-4],[4,-4],[-4,4],[4,4]])addBlock("stoneBricks",templeX+x,ty+h,templeZ+z);
+ for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)addBlock("sand",templeX+x,ty+6,templeZ+z);
+ addBlock("chest",templeX,ty+1,templeZ);
+ const mineX=-90,mineZ=24,my=terrainHeight(mineX,mineZ);
+ for(let z=0;z<10;z++){addBlock("wood",mineX-2,my+1,mineZ+z);addBlock("wood",mineX+2,my+1,mineZ+z);addBlock("planks",mineX-2,my+2,mineZ+z);addBlock("planks",mineX+2,my+2,mineZ+z);}
+ addBlock("chest",mineX,my,mineZ+8);
+}
+addOverworldLandmarks();
+rebuildWorld();
+
 function animate(){
  requestAnimationFrame(animate);
  const delta=Math.min(clock.getDelta(),.05);
