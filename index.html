@@ -656,28 +656,33 @@ function rebuildWorld(){
  const groups={};
  for(const type in blockTypes) groups[type]=[];
 
- const waterVertices=[],waterIndices=[];
- // Water is rendered as a continuous animated surface, not as solid-looking cubes.
- for(const block of world.values()){
-  if(block.type==="water"){
-   const base=waterVertices.length/3,steps=4;
-   for(let iz=0;iz<=steps;iz++)for(let ix=0;ix<=steps;ix++)
-    waterVertices.push(block.x-.5+ix/steps,block.y+.505,block.z-.5+iz/steps);
-   for(let iz=0;iz<steps;iz++)for(let ix=0;ix<steps;ix++){
-    const p=base+iz*(steps+1)+ix;
-    waterIndices.push(p,p+steps+1,p+1,p+1,p+steps+1,p+steps+2);
-   }
-  }else groups[block.type].push(block);
+ const waterPositions=[],waterUVs=[],waterIndices=[];
+ const addWaterFace=(verts)=>{
+  const base=waterPositions.length/3;
+  for(let i=0;i<4;i++){waterPositions.push(...verts[i]);waterUVs.push(i===1||i===2?1:0,i>=2?1:0);}
+  waterIndices.push(base,base+1,base+2,base,base+2,base+3);
+ };
+ // Minecraft-like voxel water: flat block levels, translucent top and exposed sides.
+ for(const b of world.values()){
+  if(b.type!=="water"){groups[b.type].push(b);continue;}
+  const x=b.x,y=b.y,z=b.z,top=y+.42,bottom=y-.5;
+  const waterAt=(dx,dy,dz)=>getBlock(x+dx,y+dy,z+dz)?.type==="water";
+  if(!waterAt(0,1,0))addWaterFace([[x-.5,top,z-.5],[x+.5,top,z-.5],[x+.5,top,z+.5],[x-.5,top,z+.5]]);
+  if(!waterAt(0,0,-1))addWaterFace([[x-.5,bottom,z-.5],[x+.5,bottom,z-.5],[x+.5,top,z-.5],[x-.5,top,z-.5]]);
+  if(!waterAt(0,0,1))addWaterFace([[x+.5,bottom,z+.5],[x-.5,bottom,z+.5],[x-.5,top,z+.5],[x+.5,top,z+.5]]);
+  if(!waterAt(-1,0,0))addWaterFace([[x-.5,bottom,z+.5],[x-.5,bottom,z-.5],[x-.5,top,z-.5],[x-.5,top,z+.5]]);
+  if(!waterAt(1,0,0))addWaterFace([[x+.5,bottom,z-.5],[x+.5,bottom,z+.5],[x+.5,top,z+.5],[x+.5,top,z-.5]]);
  }
- if(waterVertices.length){
+ if(waterPositions.length){
   const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute("position",new THREE.Float32BufferAttribute(waterVertices,3));
-  geometry.setIndex(waterIndices);
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(waterPositions,3));
+  geometry.setAttribute("uv",new THREE.Float32BufferAttribute(waterUVs,2));
+  geometry.setIndex(waterIndices);geometry.computeVertexNormals();
   const waterMaterial=new THREE.ShaderMaterial({
    transparent:true,depthWrite:false,side:THREE.DoubleSide,
    uniforms:{uTime:{value:0}},
-   vertexShader:`uniform float uTime; varying vec3 vPos; void main(){vec3 p=position;p.y+=sin(p.x*1.35+uTime*1.25)*.035+cos(p.z*1.1-uTime)*.025;vPos=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
-   fragmentShader:`varying vec3 vPos;void main(){float ripple=sin(vPos.x*2.0+vPos.z*1.7)*.035;gl_FragColor=vec4(0.12,0.48+ripple,0.72,0.48);}`
+   vertexShader:`varying vec2 vUv; varying vec3 vWorld; void main(){vUv=uv;vec4 world=modelMatrix*vec4(position,1.0);vWorld=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`,
+   fragmentShader:`uniform float uTime;varying vec2 vUv;varying vec3 vWorld;void main(){float a=sin((vWorld.x+vWorld.z)*2.4+uTime*1.35);float b=sin((vWorld.x-vWorld.z)*3.1-uTime*.9);float ripple=(a+b)*.025;float shimmer=smoothstep(.88,1.0,sin(vUv.x*18.0+uTime*1.8)*sin(vUv.y*14.0-uTime*1.4));vec3 deep=vec3(.035,.29,.52);vec3 light=vec3(.10,.52,.72);vec3 col=mix(deep,light,.48+ripple+shimmer*.12);gl_FragColor=vec4(col,.67);}`
   });
   const waterMesh=new THREE.Mesh(geometry,waterMaterial);
   waterMesh.userData.isAnimatedWater=true;
@@ -3029,6 +3034,12 @@ function animate(){
 
  const waterSurface=worldMeshes.water;
  if(waterSurface?.material?.uniforms?.uTime)waterSurface.material.uniforms.uTime.value+=delta;
+ const underwater=isPlayerSubmerged();
+ const targetFog=underwater?new THREE.Color(0x164d70):new THREE.Color(0x91c9ef);
+ scene.fog.color.lerp(targetFog,Math.min(1,delta*3));
+ scene.fog.near=underwater?2:35;
+ scene.fog.far=underwater?18:95;
+ if(scene.background?.isColor)scene.background.lerp(targetFog,Math.min(1,delta*3));
 
  renderer.render(scene,camera);
 }
