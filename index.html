@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blockbound Webport v2.3</title>
+<title>Blockbound Webport v2.4</title>
 
 <style>
 *{box-sizing:border-box}
@@ -525,7 +525,7 @@ function generateChunk(chunkX,chunkZ){
     addBlock(type,x,y,z);
    }
    const river=Math.abs(Math.sin((x+z*.42)*.035)+Math.sin((z-x*.27)*.025));
-   if(biome==="Ocean"||river<.105){for(let wy=height;wy<=2;wy++)if(!getBlock(x,wy,z))addBlock("water",x,wy,z);}
+   if(biome==="Ocean"||river<.105){const waterTop=biome==="Ocean"?5:3;for(let wy=height;wy<=waterTop;wy++)if(!getBlock(x,wy,z))addBlock("water",x,wy,z);}
   }
  }
  // Trees are placed from coordinate-based rules, so the same world
@@ -650,7 +650,7 @@ const inventory={
  grass:0,dirt:0,stone:0,wood:0,leaves:0,sand:0,snow:0,
  coalOre:0,ironOre:0,goldOre:0,diamondOre:0,furnace:0,
  planks:0,stoneBricks:0,torches:0,campfire:0,rawMeat:0,cookedFood:0,chest:0,
- sticks:0,ironIngot:0,goldIngot:0,leather:0,feather:0,string:0,bone:0,slimeball:0,emerald:0,arrows:0,gunpowder:0,honey:0,wool:0,copper:0,prismarine:0,enderPearl:0,ancientCore:0,compass:0,craftBook1:0,craftBook2:0,craftBook3:0,craftBook4:0,woodenBow:0,ironArmor:0,diamondArmor:0,shield:0,
+ sticks:0,ironIngot:0,goldIngot:0,leather:0,feather:0,string:0,bone:0,slimeball:0,emerald:0,arrows:0,gunpowder:0,honey:0,wool:0,copper:0,prismarine:0,enderPearl:0,ancientCore:0,inkSac:0,compass:0,craftBook1:0,craftBook2:0,craftBook3:0,craftBook4:0,woodenBow:0,ironArmor:0,diamondArmor:0,shield:0,
  woodenPickaxe:0,stonePickaxe:0,ironPickaxe:0,goldPickaxe:0,diamondPickaxe:0,
  woodenAxe:0,stoneAxe:0,ironAxe:0,goldAxe:0,diamondAxe:0,
  woodenShovel:0,stoneShovel:0,ironShovel:0,goldShovel:0,diamondShovel:0,
@@ -1363,7 +1363,7 @@ function creatureCollidesAt(x,feetY,z){
  const minY=Math.floor(feetY-.5),maxY=Math.floor(feetY+height-.5);
  const minZ=Math.floor(z-radius-.5),maxZ=Math.floor(z+radius+.5);
  for(let bx=minX;bx<=maxX;bx++)for(let by=minY;by<=maxY;by++)for(let bz=minZ;bz<=maxZ;bz++){
-  if(!getBlock(bx,by,bz))continue;
+  if(!getBlock(bx,by,bz)||getBlock(bx,by,bz).type==="water")continue;
   if(Math.abs(x-bx)<radius+.5&&Math.abs(z-bz)<radius+.5&&feetY<by+.5&&feetY+height>by-.5)return true;
  }
  return false;
@@ -1486,7 +1486,7 @@ function collidesAt(x,feetY,z){
  for(let bx=minX;bx<=maxX;bx++){
   for(let by=minY;by<=maxY;by++){
    for(let bz=minZ;bz<=maxZ;bz++){
-    if(!getBlock(bx,by,bz))continue;
+    if(!getBlock(bx,by,bz)||getBlock(bx,by,bz).type==="water")continue;
     if(
      Math.abs(x-bx)<PLAYER_RADIUS+.5&&
      Math.abs(z-bz)<PLAYER_RADIUS+.5&&
@@ -2719,6 +2719,98 @@ buildDimensionLandmarks=function(name){
  }
  rebuildWorld();
 };
+
+
+// ============================================
+// BLOCKBOUND 2.4 — SWIMMING & AQUATIC CREATURES
+// ============================================
+inventory.inkSac=inventory.inkSac||0;
+itemTypes.inkSac={name:"Ink Sac",emoji:"🖋️"};
+const oldSubmergedCheck=isPlayerSubmerged;
+isPlayerSubmerged=function(){
+ const x=Math.floor(player.x),z=Math.floor(player.z);
+ const low=Math.floor(player.y+.2),high=Math.floor(player.y+1.65);
+ for(let y=low;y<=high;y++)if(getBlock(x,y,z)?.type==="water")return true;
+ return false;
+};
+const oldWaterMovement=updatePlayer;
+updatePlayer=function(delta){
+ const wet=isPlayerSubmerged();
+ if(wet&&locked){
+  if(keys.Space)player.velocityY=Math.min(3.8,player.velocityY+13*delta);
+  else if(keys.KeyC)player.velocityY=Math.max(-2.8,player.velocityY-9*delta);
+  else player.velocityY=Math.max(-1.5,player.velocityY-2.2*delta);
+  oldWaterMovement(delta);
+  if(player.velocityY<0)player.velocityY=Math.max(player.velocityY,-1.5);
+ }else oldWaterMovement(delta);
+};
+creatureMaterials.fish=new THREE.MeshStandardMaterial({color:0xe2a64b,roughness:.45});
+creatureMaterials.salmon=new THREE.MeshStandardMaterial({color:0xe47d68,roughness:.45});
+creatureMaterials.tropicalFish=new THREE.MeshStandardMaterial({color:0x32c6c0,roughness:.4});
+creatureMaterials.pufferfish=new THREE.MeshStandardMaterial({color:0xe4c94d,roughness:.5});
+creatureMaterials.squid=new THREE.MeshStandardMaterial({color:0x795b9a,roughness:.5});
+const aquaticTypes=new Set(["fish","salmon","tropicalFish","pufferfish","squid"]);
+const oldCreateAquatic=createCreature;
+createCreature=function(type,x,z,arena=null){
+ const before=creatures.length;
+ oldCreateAquatic(type==="salmon"||type==="tropicalFish"||type==="pufferfish"||type==="squid"?"fish":type,x,z,arena);
+ const c=creatures[before];if(!c)return;
+ if(aquaticTypes.has(type)){
+  c.type=type;c.aquatic=true;c.speed=type==="squid"?1.05:type==="pufferfish"?.45:1.15;c.health=type==="pufferfish"?5:4;
+  const mat=creatureMaterials[type];
+  c.group.traverse(obj=>{if(obj.isMesh&&obj.material!==creatureMaterials.eye)obj.material=mat;});
+  if(type==="salmon")part(c.group,mat,0,.55,-.43,.42,.1,.12);
+  if(type==="tropicalFish"){
+   part(c.group,new THREE.MeshStandardMaterial({color:0xf4d64b}),0,.55,-.44,.12,.38,.1);
+   part(c.group,new THREE.MeshStandardMaterial({color:0xe65b91}),0,.55,.42,.2,.35,.12);
+  }
+  if(type==="pufferfish")for(let i=0;i<8;i++){const a=i*Math.PI/4;part(c.group,mat,Math.cos(a)*.47,.55+Math.sin(a)*.32,0,.14,.14,.14);}
+  if(type==="squid"){for(let i=0;i<6;i++){const a=i*Math.PI/3;part(c.group,mat,Math.cos(a)*.24,.15,Math.sin(a)*.24,.1,.65,.1);}c.group.scale.setScalar(1.35);}
+  c.group.position.y=1.35+Math.random()*1.5;c.wanderTimer=0;c.direction=Math.random()*Math.PI*2;
+ }
+};
+const oldAquaticUpdate=updateCreatures;
+updateCreatures=function(delta){
+ oldAquaticUpdate(delta);
+ for(const c of creatures){
+  if(!c.alive||!c.aquatic)continue;
+  const g=c.group;c.wanderTimer=(c.wanderTimer||0)-delta;
+  if(c.wanderTimer<=0){c.wanderTimer=1.5+Math.random()*3;c.direction=Math.random()*Math.PI*2;}
+  const step=(c.speed||1)*delta;
+  const nx=g.position.x+Math.sin(c.direction)*step,nz=g.position.z+Math.cos(c.direction)*step;
+  if(!creatureCollidesAt(nx,g.position.y,nz)){g.position.x=nx;g.position.z=nz;}
+  g.position.y=THREE.MathUtils.clamp(g.position.y+Math.sin(performance.now()*.0015+g.position.x)*.35*delta,.9,4.8);
+  g.rotation.y=c.direction;
+  if(c.nameTag)c.nameTag.visible=Math.hypot(player.x-g.position.x,player.z-g.position.z)<=7;
+ }
+};
+const oldAquaticDefeat=defeatCreature;
+defeatCreature=function(c){
+ if(c&&c.alive&&c.aquatic){
+  c.alive=false;scene.remove(c.group);
+  if(c.type==="squid")addItem("inkSac",1);
+  else addItem("rawMeat",c.type==="tropicalFish"||c.type==="pufferfish"?1:2);
+  showMessage(c.type+" dropped aquatic loot!");return;
+ }
+ oldAquaticDefeat(c);
+};
+// Move the original fish out of the starting area and stock the ocean with variety.
+for(const c of creatures.filter(c=>c.type==="fish")){
+ scene.remove(c.group);const i=creatures.indexOf(c);if(i>=0)creatures.splice(i,1);
+}
+for(const [type,x,z] of [
+ ["fish",258,0],["salmon",260,3],["salmon",255,-4],
+ ["tropicalFish",262,-2],["tropicalFish",256,6],
+ ["pufferfish",264,4],["squid",268,-3]
+])createCreature(type,x,z);
+mobRoster.push(
+ {type:"fish",role:"Passive",biome:"Rivers / Oceans",drop:"Raw fish"},
+ {type:"salmon",role:"Passive",biome:"Cold oceans / Rivers",drop:"Raw salmon"},
+ {type:"tropicalFish",role:"Passive",biome:"Warm oceans",drop:"Tropical fish"},
+ {type:"pufferfish",role:"Passive",biome:"Warm oceans",drop:"Pufferfish"},
+ {type:"squid",role:"Passive",biome:"Oceans / Rivers",drop:"Ink sac"}
+);
+renderMobRoster();
 
 function animate(){
  requestAnimationFrame(animate);
