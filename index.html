@@ -314,7 +314,7 @@ const itemTypes={
  craftBook1:{name:"Crafting Book I",emoji:"📘"},craftBook2:{name:"Crafting Book II",emoji:"📗"},craftBook3:{name:"Crafting Book III",emoji:"📙"},craftBook4:{name:"Crafting Book IV",emoji:"📕"},
  wheatSeeds:{name:"Wheat Seeds",emoji:"🌱"},wheat:{name:"Wheat",emoji:"🌾"},bread:{name:"Bread",emoji:"🍞"},experience:{name:"Experience",emoji:"✨"},totem:{name:"Totem",emoji:"🪬"},bossKey:{name:"Ancient Key",emoji:"🗝️"},blueprint:{name:"Blueprint",emoji:"📐"},
  leather:{name:"Leather",emoji:"🟫"},feather:{name:"Feather",emoji:"🪶"},string:{name:"String",emoji:"🧵"},bone:{name:"Bone",emoji:"🦴"},slimeball:{name:"Slimeball",emoji:"🟢"},emerald:{name:"Emerald",emoji:"💚"},arrows:{name:"Arrows",emoji:"➶"},gunpowder:{name:"Gunpowder",emoji:"💥"},honey:{name:"Honey",emoji:"🍯"},wool:{name:"Wool",emoji:"🧶"},copper:{name:"Copper",emoji:"🟠"},prismarine:{name:"Prismarine",emoji:"🔷"},enderPearl:{name:"Ender Pearl",emoji:"🟣"},ancientCore:{name:"Ancient Core",emoji:"💠"},
- campfire:{name:"Campfire",emoji:"🔥"},
+ campfire:{name:"Campfire",emoji:"🔥"},compass:{name:"Compass",emoji:"🧭"},
  woodenBow:{name:"Wooden Bow",emoji:"🏹",tool:"bow",tier:1,speed:1,damage:5,maxDurability:80},shield:{name:"Shield",emoji:"🛡️",tool:"shield",maxDurability:180},furnace:{name:"Furnace",emoji:"🔥"},ironArmor:{name:"Iron Armor",emoji:"🛡️",tool:"armor",tier:3,speed:1,damage:0,maxDurability:300},diamondArmor:{name:"Diamond Armor",emoji:"🛡️",tool:"armor",tier:4,speed:1,damage:0,maxDurability:600},
  sticks:{name:"Sticks",emoji:"🥢"},
  ironIngot:{name:"Iron Ingot",emoji:"🔩"},goldIngot:{name:"Gold Ingot",emoji:"🟨"},
@@ -647,7 +647,7 @@ const inventory={
  grass:0,dirt:0,stone:0,wood:0,leaves:0,sand:0,snow:0,
  coalOre:0,ironOre:0,goldOre:0,diamondOre:0,furnace:0,
  planks:0,stoneBricks:0,torches:0,campfire:0,rawMeat:0,cookedFood:0,chest:0,
- sticks:0,ironIngot:0,goldIngot:0,leather:0,feather:0,string:0,bone:0,slimeball:0,emerald:0,arrows:0,gunpowder:0,honey:0,wool:0,copper:0,prismarine:0,enderPearl:0,ancientCore:0,craftBook1:0,craftBook2:0,craftBook3:0,craftBook4:0,woodenBow:0,ironArmor:0,diamondArmor:0,shield:0,
+ sticks:0,ironIngot:0,goldIngot:0,leather:0,feather:0,string:0,bone:0,slimeball:0,emerald:0,arrows:0,gunpowder:0,honey:0,wool:0,copper:0,prismarine:0,enderPearl:0,ancientCore:0,compass:0,craftBook1:0,craftBook2:0,craftBook3:0,craftBook4:0,woodenBow:0,ironArmor:0,diamondArmor:0,shield:0,
  woodenPickaxe:0,stonePickaxe:0,ironPickaxe:0,goldPickaxe:0,diamondPickaxe:0,
  woodenAxe:0,stoneAxe:0,ironAxe:0,goldAxe:0,diamondAxe:0,
  woodenShovel:0,stoneShovel:0,ironShovel:0,goldShovel:0,diamondShovel:0,
@@ -888,6 +888,7 @@ let recipeDefinitions={
  farmland:{name:"Farmland",out:"farmland",amount:2,needs:{dirt:2},discover:["dirt"],level:1},
  wheatCrop:{name:"Plant Wheat",out:"wheatCrop",amount:1,needs:{wheatSeeds:1},discover:["wheatSeeds"],level:1},
  glass:{name:"Glass",out:"glass",amount:2,needs:{sand:2,coalOre:1},discover:["sand","coalOre"],level:2},
+ compass:{name:"Compass",out:"compass",amount:1,needs:{copper:4,crystalOre:1},discover:["copper","crystalOre"],level:2},
  campfire:{name:"Campfire",out:"campfire",amount:1,needs:{planks:3,coalOre:1,sticks:2},discover:["planks","coalOre","sticks"],level:1},
  door:{name:"Door",out:"door",amount:1,needs:{planks:6},discover:["planks"],level:2},
  fence:{name:"Fence",out:"fence",amount:4,needs:{planks:4,sticks:2},discover:["planks","sticks"],level:2},
@@ -2153,8 +2154,9 @@ function updateBiome(){
  const hour=Math.floor((((dayTime||0)+.25)%1)*24);
  const minute=Math.floor(((((dayTime||0)+.25)%1)*24-hour)*60);
  const clockText=String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0");
+ const compass=(inventory.compass||0)>0?(()=>{const dx=spawnPoint.x-player.x,dz=spawnPoint.z-player.z;const bearing=(Math.atan2(dx,dz)*180/Math.PI+360)%360;const dirs=["N","NE","E","SE","S","SW","W","NW"];return ` | 🧭 ${dirs[Math.round(bearing/45)%8]} · ${Math.round(Math.hypot(dx,dz))}m to spawn`;})():"";
  document.getElementById("coordinates").textContent=
-  `X: ${Math.floor(player.x)} | Y: ${Math.floor(player.y)} | Z: ${Math.floor(player.z)} | ${clockText}`;
+  `X: ${Math.floor(player.x)} | Y: ${Math.floor(player.y)} | Z: ${Math.floor(player.z)} | ${clockText}${compass}`;
 }
 
 // --------------------------------------------
