@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blockbound Webport v2.2</title>
+<title>Blockbound Webport v2.3</title>
 
 <style>
 *{box-sizing:border-box}
@@ -161,14 +161,14 @@ button:hover{filter:brightness(1.15)}
    ESC — Pause
   </div>
   <div id="menuTools"><button id="fullscreenButton">FULLSCREEN</button><button id="qualityButton">QUALITY: AUTO</button></div>
-  <div id="version">BLOCKBOUND WEBPORT v2.2</div>
+  <div id="version">BLOCKBOUND WEBPORT v2.3</div>
  </div>
 </div>
 
 <div id="hud">
  <div id="crosshair"></div><div id="miningProgress"><div id="miningProgressFill"></div></div>
  <div id="topinfo">
-  BLOCKBOUND WEBPORT v2.2<br>
+  BLOCKBOUND WEBPORT v2.3<br>
   <span id="coordinates"></span><br>
   <span id="biomeLabel"></span><br>
   <span id="weatherLabel">Weather: Clear</span><br>
@@ -2644,6 +2644,79 @@ rebuildWorld();
  });
  const previousBlockboundTick21=blockboundTick;
  blockboundTick=function(dt){previousBlockboundTick21(dt);checkAdvancements();};
+
+
+// ============================================
+// BLOCKBOUND 2.3 — PLAYABLE NETHER & END GATEWAYS
+// Portals are built into the Overworld and activate by right-clicking.
+// ============================================
+function buildOverworldGateway(x,z,type){
+ const ground=terrainHeight(x,z);
+ ensureChunksAround(x,z,2);
+ // A vertical 2-wide, 3-high portal with a complete obsidian frame.
+ for(let dx=0;dx<4;dx++){
+  addBlock("obsidian",x+dx,ground,z);
+  addBlock("obsidian",x+dx,ground+4,z);
+ }
+ for(let dy=1;dy<4;dy++){
+  addBlock("obsidian",x,ground+dy,z);
+  addBlock("obsidian",x+3,ground+dy,z);
+ }
+ const surface=type==="Nether"?"netherPortal":"endPortal";
+ for(let dx=1;dx<=2;dx++)for(let dy=1;dy<=3;dy++)addBlock(surface,x+dx,ground+dy,z);
+ // Small approach platform and a signpost-like marker.
+ for(let dx=-1;dx<=4;dx++)for(let dz=-2;dz<=1;dz++){
+  if(!getBlock(x+dx,ground-1,z+dz))addBlock("stoneBricks",x+dx,ground-1,z+dz);
+ }
+ addBlock(type==="Nether"?"glowstone":"endStone",x+1,ground+5,z);
+ addBlock(type==="Nether"?"glowstone":"endStone",x+2,ground+5,z);
+}
+buildOverworldGateway(28,0,"Nether");
+buildOverworldGateway(-28,0,"End");
+rebuildWorld();
+
+const previousPortalInteraction=interactWorldBlock;
+interactWorldBlock=function(block){
+ if(block&&block.type==="netherPortal"){
+  if(worldDimension==="Nether"){showMessage("You are already in the Nether. Use the return portal.");return true;}
+  travelDimension("Nether");return true;
+ }
+ if(block&&block.type==="endPortal"){
+  if(worldDimension==="End"){showMessage("You are already in the End.");return true;}
+  travelDimension("End");return true;
+ }
+ if(block&&block.type==="portalFrame"){
+  showMessage("This frame is inactive. Find the glowing portal surface inside a completed gateway.");
+  return true;
+ }
+ return previousPortalInteraction(block);
+};
+// Give each dimension a more recognizable environment around its arrival zone.
+const previousBuildDimensionLandmarks=buildDimensionLandmarks;
+buildDimensionLandmarks=function(name){
+ previousBuildDimensionLandmarks(name);
+ const y=name==="Nether"?5:12;
+ if(name==="Nether"){
+  // Lava channels, basalt-like pillars, and a small warped-grove patch.
+  for(let x=-24;x<=-12;x++)for(let z=-5;z<=5;z++)if((x+z)%3!==0)addBlock("lava",x,y-1,z);
+  for(const [x,z,h] of [[-20,-8,7],[-15,-10,5],[-23,8,9],[25,-8,6],[27,7,8]]){
+   for(let dy=0;dy<h;dy++)addBlock("stone",x,y+dy,z);
+   addBlock("glowstone",x,y+h,z);
+  }
+  for(let x=10;x<=18;x++)for(let z=10;z<=18;z++)if((x+z)%3===0)addBlock("glowstone",x,y-1,z);
+ }else{
+  // The End's central island ring and distant floating-island stepping stones.
+  for(let x=-7;x<=7;x++)for(let z=-7;z<=7;z++)if(x*x+z*z<=49)addBlock("endStone",x,y-1,z);
+  for(let island=0;island<6;island++){
+   const angle=island*Math.PI/3,cx=Math.round(Math.cos(angle)*31),cz=Math.round(Math.sin(angle)*31);
+   for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++)if(dx*dx+dz*dz<=10)addBlock("endStone",cx+dx,y-2+Math.floor((10-dx*dx-dz*dz)/4),cz+dz);
+  }
+  // A gateway altar marks the route back.
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)addBlock("obsidian",dx,y, dz);
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)addBlock("endPortal",dx,y+1,dz);
+ }
+ rebuildWorld();
+};
 
 function animate(){
  requestAnimationFrame(animate);
