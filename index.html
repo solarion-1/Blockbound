@@ -2848,6 +2848,72 @@ generateChunk=function(chunkX,chunkZ){
  }
 };
 
+
+// ============================================
+// BLOCKBOUND 2.6 — FISHING & AQUATIC LOOT
+// ============================================
+itemTypes.fishingRod={name:"Fishing Rod",emoji:"🎣",tool:"fishingRod",maxDurability:64};
+itemTypes.rawFish={name:"Raw Fish",emoji:"🐟"};
+itemTypes.cookedFish={name:"Cooked Fish",emoji:"🍣"};
+inventory.fishingRod=inventory.fishingRod||0;
+inventory.rawFish=inventory.rawFish||0;
+inventory.cookedFish=inventory.cookedFish||0;
+if(!itemList.includes("fishingRod"))itemList.push("fishingRod");
+if(!itemList.includes("rawFish"))itemList.push("rawFish");
+if(!itemList.includes("cookedFish"))itemList.push("cookedFish");
+if(!inventoryOrder.includes("fishingRod"))inventoryOrder.push("fishingRod");
+if(!inventoryOrder.includes("rawFish"))inventoryOrder.push("rawFish");
+if(!inventoryOrder.includes("cookedFish"))inventoryOrder.push("cookedFish");
+recipeDefinitions.fishingRod={name:"Fishing Rod",out:"fishingRod",amount:1,needs:{sticks:3,string:2},discover:["sticks","string"],level:2,tool:true};
+recipeDefinitions.cookedFish={name:"Cooked Fish",out:"cookedFish",amount:1,needs:{rawFish:1,coalOre:1},discover:["rawFish","coalOre"],level:2};
+const oldFishingPlaceBlock=placeBlock;
+let fishingCooldown=0;
+function castFishingRod(){
+ if(fishingCooldown>0){showMessage("Your fishing line is still settling.");return true;}
+ if(gameMode!=="creative"&&(inventory.fishingRod||0)<1){showMessage("You need a fishing rod.");return true;}
+ const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+ const origin=camera.position.clone();
+ let waterHit=null;
+ for(let d=.5;d<=9;d+=.25){
+  const p=origin.clone().addScaledVector(direction,d);
+  const b=getBlock(Math.floor(p.x),Math.floor(p.y),Math.floor(p.z));
+  if(b){if(b.type==="water"){waterHit=b;break;}if(!["leaves","seagrass","kelp"].includes(b.type))break;}
+ }
+ if(!waterHit){showMessage("Aim at water within 9 blocks to cast.");return true;}
+ fishingCooldown=2.2;
+ const roll=Math.random();
+ let loot=roll<.68?"rawFish":roll<.84?"salmon":roll<.94?"tropicalFish":roll<.985?"pufferfish":"treasure";
+ if(loot==="treasure"){
+  const treasure=["string","bone","ironIngot","emerald"];
+  const found=treasure[Math.floor(Math.random()*treasure.length)];
+  addItem(found,1);showMessage("🎣 You caught treasure: "+(itemInfo(found)?.name||found)+"!");
+ }else{
+  const amount=loot==="rawFish"||loot==="salmon"?1:1;
+  addItem(loot==="rawFish"?"rawFish":loot,amount);
+  showMessage("🎣 You caught "+(itemInfo(loot)?.name||loot)+"!");
+ }
+ if(gameMode!=="creative")damageTool("fishingRod",1);
+ saveWorldIfPlaying();
+ return true;
+}
+placeBlock=function(){
+ const selected=hotbarTypes[selectedSlot];
+ if(selected==="fishingRod"&&locked)return castFishingRod();
+ return oldFishingPlaceBlock();
+};
+const oldFishingTick=blockboundTick;
+blockboundTick=function(dt){oldFishingTick(dt);fishingCooldown=Math.max(0,fishingCooldown-dt);};
+const oldAquaticDefeat26=defeatCreature;
+defeatCreature=function(c){
+ if(c&&c.alive&&c.aquatic){
+  c.alive=false;scene.remove(c.group);
+  if(c.type==="squid")addItem("inkSac",1);
+  else addItem(c.type==="salmon"?"rawFish":c.type==="tropicalFish"?"tropicalFish":c.type==="pufferfish"?"pufferfish":"rawFish",1);
+  showMessage(c.type+" dropped aquatic loot!");return;
+ }
+ oldAquaticDefeat26(c);
+};
+
 function animate(){
  requestAnimationFrame(animate);
  const delta=Math.min(clock.getDelta(),.05);
