@@ -1295,7 +1295,7 @@ function updateCreatureGrounding(c,delta){
 }
 
 function spawnAnimals(){
- const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20],["fish",0,0],["fish",1,1],["fish",-1,2]];
+ const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20],["fish",256,0],["fish",257,2],["fish",255,-2]];
  for(const [type,x,z] of spawns)createCreature(type,x,z);
 }
 spawnAnimals();
