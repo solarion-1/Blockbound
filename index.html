@@ -161,14 +161,14 @@ button:hover{filter:brightness(1.15)}
    ESC — Pause
   </div>
   <div id="menuTools"><button id="fullscreenButton">FULLSCREEN</button><button id="qualityButton">QUALITY: AUTO</button></div>
-  <div id="version">BLOCKBOUND WEBPORT v2.3</div>
+  <div id="version">BLOCKBOUND WEBPORT v2.4</div>
  </div>
 </div>
 
 <div id="hud">
  <div id="crosshair"></div><div id="miningProgress"><div id="miningProgressFill"></div></div>
  <div id="topinfo">
-  BLOCKBOUND WEBPORT v2.3<br>
+  BLOCKBOUND WEBPORT v2.4<br>
   <span id="coordinates"></span><br>
   <span id="biomeLabel"></span><br>
   <span id="weatherLabel">Weather: Clear</span><br>
@@ -2756,7 +2756,7 @@ createCreature=function(type,x,z,arena=null){
  oldCreateAquatic(type==="salmon"||type==="tropicalFish"||type==="pufferfish"||type==="squid"?"fish":type,x,z,arena);
  const c=creatures[before];if(!c)return;
  if(aquaticTypes.has(type)){
-  c.type=type;c.aquatic=true;c.speed=type==="squid"?1.05:type==="pufferfish"?.45:1.15;c.health=type==="pufferfish"?5:4;
+  c.type=type;c.aquatic=true;c.speed=type==="squid"?1.05:type==="pufferfish"?.45:1.15;c.health=type==="pufferfish"?5:4;if(c.nameTag){c.group.remove(c.nameTag);c.nameTag=createCreatureNameTag(type);c.group.add(c.nameTag);}
   const mat=creatureMaterials[type];
   c.group.traverse(obj=>{if(obj.isMesh&&obj.material!==creatureMaterials.eye)obj.material=mat;});
   if(type==="salmon")part(c.group,mat,0,.55,-.43,.42,.1,.12);
