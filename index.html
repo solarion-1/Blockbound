@@ -161,14 +161,14 @@ button:hover{filter:brightness(1.15)}
    ESC — Pause
   </div>
   <div id="menuTools"><button id="fullscreenButton">FULLSCREEN</button><button id="qualityButton">QUALITY: AUTO</button></div>
-  <div id="version">BLOCKBOUND WEBPORT v2.1</div>
+  <div id="version">BLOCKBOUND WEBPORT v2.2</div>
  </div>
 </div>
 
 <div id="hud">
  <div id="crosshair"></div><div id="miningProgress"><div id="miningProgressFill"></div></div>
  <div id="topinfo">
-  BLOCKBOUND WEBPORT v2.1<br>
+  BLOCKBOUND WEBPORT v2.2<br>
   <span id="coordinates"></span><br>
   <span id="biomeLabel"></span><br>
   <span id="weatherLabel">Weather: Clear</span><br>
@@ -677,7 +677,10 @@ function saveWorld(){
     version:20,mode:gameMode,blockboundStats:{...blockboundStats},blockboundAchievements:[...blockboundAchievements],worldDimension,equippedArmor,toolDurability:{...toolDurability},world:Array.from(world.values()),hotbar:[...hotbarTypes],inventoryOrder:[...inventoryOrder],selectedSlot,
     progression:{level:craftLevel,unlocked:[...unlockedRecipes],trialPassed,trialActive:false,trialKills:0,trialCompleted,craftCells:[...craftCells]},
     player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,health:player.health,hunger:player.hunger,spawnPoint:{...spawnPoint}},
-    inventory:{...inventory},dayTime
+    inventory:{...inventory},dayTime,
+    cropTimers:Array.from(cropTimers.entries()),
+    chests:typeof chestStorage!=="undefined"?JSON.parse(JSON.stringify(chestStorage)):{},
+    furnaceQueues:typeof furnaceQueues!=="undefined"?JSON.parse(JSON.stringify(furnaceQueues)):{}
   };
   try{
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
@@ -727,6 +730,18 @@ function continueSavedWorld(){
     craftLevel=1;unlockedRecipes=new Set(["planks"]);trialPassed=false;trialActive=false;trialKills=0;trialCompleted=0;craftCells=Array(4).fill(null);
   }
   if(Number.isFinite(savedData.dayTime)) dayTime=savedData.dayTime;
+  if(Array.isArray(savedData.cropTimers)){
+    cropTimers.clear();
+    for(const entry of savedData.cropTimers)if(Array.isArray(entry)&&typeof entry[0]==="string"&&Number.isFinite(entry[1]))cropTimers.set(entry[0],entry[1]);
+  }
+  if(typeof chestStorage!=="undefined"){
+    for(const key of Object.keys(chestStorage))delete chestStorage[key];
+    if(savedData.chests&&typeof savedData.chests==="object")Object.assign(chestStorage,savedData.chests);
+  }
+  if(typeof furnaceQueues!=="undefined"){
+    for(const key of Object.keys(furnaceQueues))delete furnaceQueues[key];
+    if(savedData.furnaceQueues&&typeof savedData.furnaceQueues==="object")Object.assign(furnaceQueues,savedData.furnaceQueues);
+  }
   gameMode=savedData.mode==="creative"?"creative":"survival";
   rebuildWorld();
   startGame(gameMode);
