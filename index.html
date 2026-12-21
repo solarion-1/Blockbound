@@ -2678,12 +2678,10 @@ rebuildWorld();
 const previousPortalInteraction=interactWorldBlock;
 interactWorldBlock=function(block){
  if(block&&block.type==="netherPortal"){
-  if(worldDimension==="Nether"){showMessage("You are already in the Nether. Use the return portal.");return true;}
-  travelDimension("Nether");return true;
+  travelDimension(worldDimension==="Nether"?"Overworld":"Nether");return true;
  }
  if(block&&block.type==="endPortal"){
-  if(worldDimension==="End"){showMessage("You are already in the End.");return true;}
-  travelDimension("End");return true;
+  travelDimension(worldDimension==="End"?"Overworld":"End");return true;
  }
  if(block&&block.type==="portalFrame"){
   showMessage("This frame is inactive. Find the glowing portal surface inside a completed gateway.");
@@ -2697,6 +2695,10 @@ buildDimensionLandmarks=function(name){
  previousBuildDimensionLandmarks(name);
  const y=name==="Nether"?5:12;
  if(name==="Nether"){
+  // A return portal on the arrival platform.
+  for(let dx=-1;dx<=2;dx++){addBlock("obsidian",dx,y+1,-4);addBlock("obsidian",dx,y+5,-4);}
+  for(let dy=2;dy<=4;dy++){addBlock("obsidian",-1,y+dy,-4);addBlock("obsidian",2,y+dy,-4);}
+  for(let dx=0;dx<=1;dx++)for(let dy=2;dy<=4;dy++)addBlock("netherPortal",dx,y+dy,-4);
   // Lava channels, basalt-like pillars, and a small warped-grove patch.
   for(let x=-24;x<=-12;x++)for(let z=-5;z<=5;z++)if((x+z)%3!==0)addBlock("lava",x,y-1,z);
   for(const [x,z,h] of [[-20,-8,7],[-15,-10,5],[-23,8,9],[25,-8,6],[27,7,8]]){
