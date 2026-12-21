@@ -73,8 +73,9 @@ button:hover{filter:brightness(1.15)}
 .inventoryItem strong{font-size:12px}
 .sectionTitle{margin:17px 0 8px;color:#a9c6ad;font-size:13px}
 .craftGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.craftingLayout{display:grid;grid-template-columns:minmax(220px,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
-.recipePane,.craftingBench{min-width:0;background:#202d27;border:1px solid #64766a;border-radius:8px;padding:10px}
+.craftingLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+.recipePane,.craftingBench{min-width:0;background:#202d27;border:1px solid #64766a;border-radius:8px;padding:8px}
+.craftGridWrap{min-width:0;flex:1}.craftGridWrap .sectionTitle{margin:0 0 6px;text-align:center;font-size:10px}
 .recipeSearch{width:100%;padding:10px 12px;border:1px solid #718578;border-radius:5px;background:#111b16;color:#f1f6ef;font-size:13px;outline:none}
 .recipeSearch:focus{border-color:#b7d69e;box-shadow:0 0 0 2px #9fc78333}
 .recipeFilters{display:flex;gap:5px;margin:8px 0}
@@ -257,11 +258,12 @@ button:hover{filter:brightness(1.15)}
   <div class="mcCraftCard">
     <div class="mcSectionHeading">Crafting</div>
     <div class="craftingBenchInner">
-     <div id="craftGrid" class="craftGridSlots"></div>
+     <div class="craftGridWrap"><div id="craftGridTitle" class="sectionTitle">2 × 2 GRID</div><div id="craftGrid" class="craftGridSlots"></div></div>
      <div class="craftArrow">➜</div>
      <div class="craftOutput"><b>RESULT</b><div id="craftResult" class="craftResult">?</div><button id="craftTakeButton" disabled>CRAFT</button></div>
     </div>
     <button id="craftClearButton" class="secondaryButton craftClear">Clear</button>
+    <div class="inventoryHint">Click items to add them; click a filled slot to return it.</div>
     <div class="inventoryHint" id="bookStatus"></div>
    </div>
    <div class="mcSectionHeading">Inventory</div>
@@ -270,25 +272,12 @@ button:hover{filter:brightness(1.15)}
   <div id="inventoryHotbar" class="inventoryHotbar"></div>
   <div class="mcLowerTools">
    <details class="mcDetails">
-    <summary>Recipe book & crafting progression</summary>
-    <div class="craftingLayout">
-     <div class="recipePane">
-      <div class="sectionTitle">RECIPE BOOK</div>
-      <input id="recipeSearch" class="recipeSearch" type="search" placeholder="Search recipes..." autocomplete="off" aria-label="Search crafting recipes">
-      <div class="recipeFilters" role="group" aria-label="Recipe filters">
-       <button type="button" class="recipeFilter active" data-filter="all">All</button>
-       <button type="button" class="recipeFilter" data-filter="craftable">Craftable</button>
-       <button type="button" class="recipeFilter" data-filter="unlocked">Unlocked</button>
-      </div>
-      <div id="recipeCount" class="recipeCount"></div>
-      <div id="recipeBook" class="recipeBook"></div>
-     </div>
-     <div class="recipePane">
-      <div class="sectionTitle">WORLD GUIDE</div>
-      <div class="recipeBook" id="mobRoster" style="margin-bottom:10px;max-height:160px"><b>CREATURE FIELD GUIDE</b></div>
-     </div>
+    <summary>Recipes</summary>
+    <div class="recipePane">
+     <div id="recipeCount" class="recipeCount"></div>
+     <div id="recipeBook" class="recipeBook"></div>
     </div>
-    <div class="inventoryHint">Book I: 2 × 2. Book II: 3 × 3. Book III: 4 × 4. Book IV: 9 × 9. Trials unlock upgrades.</div>
+    <div class="inventoryHint">Click a recipe to craft it. Trials unlock larger grids.</div>
    </details>
    <div id="trialPanel" class="trialPanel">
     <b>THE FIRST TRIAL</b>
@@ -998,7 +987,7 @@ let recipeDefinitions={
  wheatCrop:{name:"Plant Wheat",out:"wheatCrop",amount:1,needs:{wheatSeeds:1},discover:["wheatSeeds"],level:1},
  glass:{name:"Glass",out:"glass",amount:2,needs:{sand:2,coalOre:1},discover:["sand","coalOre"],level:2},
  compass:{name:"Compass",out:"compass",amount:1,needs:{copper:4,crystalOre:1},discover:["copper","crystalOre"],level:2},
- campfire:{name:"Campfire",out:"campfire",amount:1,needs:{planks:3,coalOre:1,sticks:2},discover:["planks","coalOre","sticks"],level:1},
+ campfire:{name:"Campfire",out:"campfire",amount:1,needs:{planks:3,coalOre:1,sticks:2},discover:["planks","coalOre","sticks"],level:2},
  door:{name:"Door",out:"door",amount:1,needs:{planks:6},discover:["planks"],level:2},
  fence:{name:"Fence",out:"fence",amount:4,needs:{planks:4,sticks:2},discover:["planks","sticks"],level:2},
  stairs:{name:"Stairs",out:"stairs",amount:4,needs:{planks:6},discover:["planks"],level:2},
@@ -1089,7 +1078,8 @@ function renderCraftGrid(){
   cell.addEventListener("contextmenu",e=>{e.preventDefault();returnCraftItem(i);});
   grid.appendChild(cell);
  });
- document.getElementById("craftGridTitle").textContent=`CRAFTING GRID — ${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]}`;
+ const gridTitle=document.getElementById("craftGridTitle");
+ if(gridTitle)gridTitle.textContent=`${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]} GRID`;
  const r=matchingRecipe();
  document.getElementById("craftResult").textContent=r?`${itemInfo(r.out)?.emoji||"?"} ×${r.amount}`:"?";
  document.getElementById("craftTakeButton").disabled=!r;
@@ -1156,7 +1146,8 @@ function renderRecipeBook(){
 }
 function renderMobRoster(){const el=document.getElementById("mobRoster");if(!el)return;el.innerHTML="<b>CREATURE FIELD GUIDE</b><br>"+mobRoster.map(m=>`${hostileTypes.has(m.type)?"⚔️":"🌿"} <b>${m.type}</b> — ${m.role} · ${m.biome} · Drop: ${m.drop}`).join("<br>");}
 function renderCrafting(){renderCraftGrid();renderRecipeBook();renderMobRoster();}
-document.getElementById("recipeSearch").addEventListener("input",renderRecipeBook);
+const recipeSearchInput=document.getElementById("recipeSearch");
+if(recipeSearchInput)recipeSearchInput.addEventListener("input",renderRecipeBook);
 document.querySelectorAll(".recipeFilter").forEach(button=>button.addEventListener("click",()=>{
  recipeFilter=button.dataset.filter;renderRecipeBook();
 }));
