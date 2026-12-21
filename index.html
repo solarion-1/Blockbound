@@ -179,6 +179,8 @@ button:hover{filter:brightness(1.15)}
   <div class="bar"><div class="barFill" id="healthFill"></div></div>
   <div class="barLabel">HUNGER</div>
   <div class="bar"><div class="barFill" id="hungerFill"></div></div>
+  <div class="barLabel" id="airLabel" style="display:none">AIR</div>
+  <div class="bar" id="airBar" style="display:none"><div class="barFill" id="airFill" style="background:#48bce8"></div></div>
  </div>
  <div id="help">
   WASD: Move<br>SPACE: Jump<br>SHIFT: Sprint<br>CTRL: Sneak<br>
@@ -618,6 +620,7 @@ rebuildWorld();
 // --------------------------------------------
 
 const player={
+ air:20,drowningTimer:0,
  x:0,y:terrainHeight(0,8)-.5,z:8,
  velocityY:0,yaw:0,pitch:0,
  speed:5.5,jumpPower:7.5,grounded:true,
@@ -1216,7 +1219,12 @@ function createCreature(type,x,z,trialArenaOverride=null){
  const mat=creatureMaterials[type]||creatureMaterials.zombie;
  const hostile=hostileTypes.has(type);
  const scale=type==="warden"?1.65:type==="ironGolem"?1.35:type==="rabbit"||type==="chicken"||type==="bat"?.55:type==="spider"||type==="caveSpider"?.8:1;
- if(type==="spider"||type==="caveSpider"){
+ if(type==="fish"){
+  part(group,mat,0,.55,0,.72,.34,.28);
+  part(group,mat,0,.55,.2,.34,.26,.28);
+  part(group,mat,0,.55,-.25,.32,.38,.08);
+  part(group,creatureMaterials.eye,-.2,.63,-.12,.07,.07,.04);
+ }else if(type==="spider"||type==="caveSpider"){
   part(group,mat,0,.38,0,.85,.42,.95);
   for(let i=0;i<4;i++){const side=i<2?-1:1,front=i%2===0?-1:1;part(group,mat,side*.48,.3,front*.42,.72,.12,.13);}
   part(group,creatureMaterials.eye,-.2,.48,-.43,.12,.1,.05);part(group,creatureMaterials.eye,.2,.48,-.43,.12,.1,.05);
@@ -1287,7 +1295,7 @@ function updateCreatureGrounding(c,delta){
 }
 
 function spawnAnimals(){
- const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20]];
+ const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20],["fish",0,0],["fish",1,1],["fish",-1,2]];
  for(const [type,x,z] of spawns)createCreature(type,x,z);
 }
 spawnAnimals();
@@ -1323,8 +1331,8 @@ function defeatCreature(c){
   const drops={zombie:["coalOre",1],skeleton:["bone",2],spider:["string",2],caveSpider:["string",2],creeper:["gunpowder",2],slime:["slimeball",2],enderman:["enderPearl",1],witch:["goldIngot",1],drowned:["copper",2],guardian:["prismarine",2],warden:["ancientCore",1]};
   const d=drops[c.type];if(d)addItem(d[0],d[1]);
  }else{
-  if(["cow","sheep","pig","chicken","deer","horse"].includes(c.type))createFoodDrop(c.group.position.x,c.group.position.y,c.group.position.z);
-  const drops={cow:["leather",1],sheep:["wool",2],pig:["rawMeat",2],chicken:["feather",2],rabbit:["leather",1],deer:["leather",2],wolf:["bone",1],bee:["honey",1],villager:["emerald",1],ironGolem:["ironIngot",3]};
+  if(["cow","sheep","pig","chicken","deer","horse","fish"].includes(c.type))createFoodDrop(c.group.position.x,c.group.position.y,c.group.position.z);
+  const drops={cow:["leather",1],sheep:["wool",2],pig:["rawMeat",2],chicken:["feather",2],rabbit:["leather",1],deer:["leather",2],fish:["rawMeat",1],wolf:["bone",1],bee:["honey",1],villager:["emerald",1],ironGolem:["ironIngot",3]};
   const d=drops[c.type];if(d)addItem(d[0],d[1]);showMessage(`${c.type} dropped materials!`);
  }
 }
@@ -1494,6 +1502,9 @@ function updateStatus(){
   ((gameMode==="creative"?20:player.health)/20*100)+"%";
  document.getElementById("hungerFill").style.width=
   ((gameMode==="creative"?20:player.hunger)/20*100)+"%";
+ const submerged=isPlayerSubmerged();
+ const airLabel=document.getElementById("airLabel"),airBar=document.getElementById("airBar");
+ if(airLabel&&airBar){airLabel.style.display=submerged?"block":"none";airBar.style.display=submerged?"block":"none";document.getElementById("airFill").style.width=(player.air/20*100)+"%";}
 }
 
 const spawnPoint={x:0,y:terrainHeight(0,8)-.5,z:8};
@@ -1513,9 +1524,20 @@ function damagePlayer(amount){
  }
 }
 
+function isPlayerSubmerged(){
+ const x=Math.floor(player.x),z=Math.floor(player.z);
+ const feet=Math.floor(player.y+.25),chest=Math.floor(player.y+1.0),head=Math.floor(player.y+1.55);
+ return [feet,chest,head].some(y=>getBlock(x,y,z)?.type==="water");
+}
 function updateSurvival(delta){
- if(!gameStarted||gameMode!=="survival")return;
-
+ if(!gameStarted)return;
+ const submerged=isPlayerSubmerged();
+ if(submerged){
+  player.air=Math.max(0,player.air-delta*2);
+  if(player.air<=0){player.drowningTimer=(player.drowningTimer||0)+delta;if(player.drowningTimer>=2){player.drowningTimer=0;if(gameMode==="survival")damagePlayer(2);}}
+ }else{player.air=Math.min(20,player.air+delta*4);player.drowningTimer=0;}
+ updateStatus();
+ if(gameMode!=="survival")return;
  hungerTimer+=delta;
  regenerationTimer+=delta;
  starvationTimer+=delta;
