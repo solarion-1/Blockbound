@@ -1085,12 +1085,38 @@ function renderCraftGrid(){
  document.getElementById("craftTakeButton").disabled=!r;
  document.getElementById("craftTakeButton").textContent=r?`CRAFT ${r.name.toUpperCase()}`:"CRAFT";
 }
-let recipeFilter="all";
 function recipeIsUnlocked(id,r){
  return unlockedRecipes.has(id)&&(r.level<=craftLevel||(id.startsWith("craftBook")&&r.level===craftLevel+1&&trialCompleted>=craftLevel));
 }
 function recipeIsCraftable(r){
  return gameMode==="creative"||Object.entries(r.needs).every(([type,count])=>(inventory[type]||0)>=count);
+}
+function craftRecipeFromBook(id){
+ const r=recipeDefinitions[id];
+ if(!r||!recipeIsUnlocked(id,r))return;
+ const ingredients=Object.entries(r.needs);
+ if(gameMode!=="creative"){
+  const missing=ingredients.find(([type,count])=>(inventory[type]||0)<count);
+  if(missing){showMessage(`Need ${missing[1]} more ${itemInfo(missing[0])?.name||missing[0]}.`);return;}
+  for(const [type,count] of ingredients)inventory[type]-=count;
+ }
+ if(r.out.startsWith("craftBook")){
+  craftLevel=r.level;
+  inventory.craftBook1=0;inventory.craftBook2=0;inventory.craftBook3=0;inventory.craftBook4=0;
+  inventory[r.out]=1;
+  craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);
+  for(const recipeId of Object.keys(recipeDefinitions)){
+   const recipe=recipeDefinitions[recipeId];
+   if(recipe.level<=craftLevel&&recipe.discover.every(type=>(inventory[type]||0)>0))unlockedRecipes.add(recipeId);
+  }
+  showMessage(`Crafting Book ${["I","II","III","IV"][craftLevel-1]} unlocked! Your crafting grid has expanded.`);
+ }else{
+  inventory[r.out]=(inventory[r.out]||0)+r.amount;
+  if(itemTypes[r.out]?.tool)toolDurability[r.out]=itemTypes[r.out].maxDurability;
+  discoverRecipes(r.out);
+  showMessage(`Crafted ${r.name} ×${r.amount}!`);
+ }
+ renderInventory();renderHotbar();saveWorldIfPlaying();
 }
 function renderRecipeBook(){
  const book=document.getElementById("recipeBook");if(!book)return;
@@ -1113,24 +1139,11 @@ function renderRecipeBook(){
   entry.innerHTML=`<span>${unlocked?"📖":"🔒"} <b>${r.name}</b></span><small>${detail}</small><span class="recipeState">${!unlocked?"LOCKED":craftable?"✓ READY TO CRAFT":"MISSING INGREDIENTS"}</span>`;
   entry.disabled=!unlocked;
   entry.title=unlocked?(craftable?"Click to craft this recipe":"You have discovered this recipe, but need more ingredients."):"Discover this recipe first";
-  entry.addEventListener("click",()=>{
-   if(!unlocked)return;
-   const ingredientsNeeded=Object.entries(r.needs);
-   if(gameMode!=="creative"){
-    const missing=ingredientsNeeded.find(([type,count])=>(inventory[type]||0)<count);
-    if(missing){showMessage(`Not enough ${itemInfo(missing[0])?.name||missing[0]}!`);return;}
-   }
-   craftCells=Array([0,4,9,16,81][craftLevel]).fill(null);
-   let slot=0;
-   for(const [type,count] of ingredientsNeeded)for(let n=0;n<count;n++)craftCells[slot++]=type;
-   if(gameMode!=="creative")for(const [type,count] of ingredientsNeeded)inventory[type]-=count;
-   renderInventory();
-   document.getElementById("craftTakeButton").click();
-  });
+  entry.addEventListener("click",()=>craftRecipeFromBook(id));
   book.appendChild(entry);shown++;
  }
  document.getElementById("recipeCount").textContent=`${shown} recipes · ${unlockedRecipes.size} discovered`;
- if(!shown){const empty=document.createElement("div");empty.className="recipeEmpty";empty.textContent=query?"No recipes match your search.":"No recipes in this filter yet.";book.appendChild(empty);}
+ if(!shown){const empty=document.createElement("div");empty.className="recipeEmpty";empty.textContent="No recipes discovered yet. Gather materials to unlock recipes.";book.appendChild(empty);}
  document.querySelectorAll(".recipeFilter").forEach(button=>button.classList.toggle("active",button.dataset.filter===recipeFilter));
  const bookRoman=["I","II","III","IV"][craftLevel-1];
  document.getElementById("bookStatus").textContent=`📘 Crafting Book ${bookRoman} · ${unlockedRecipes.size} recipes discovered · ${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]} grid`;
@@ -1146,11 +1159,6 @@ function renderRecipeBook(){
 }
 function renderMobRoster(){const el=document.getElementById("mobRoster");if(!el)return;el.innerHTML="<b>CREATURE FIELD GUIDE</b><br>"+mobRoster.map(m=>`${hostileTypes.has(m.type)?"⚔️":"🌿"} <b>${m.type}</b> — ${m.role} · ${m.biome} · Drop: ${m.drop}`).join("<br>");}
 function renderCrafting(){renderCraftGrid();renderRecipeBook();renderMobRoster();}
-const recipeSearchInput=document.getElementById("recipeSearch");
-if(recipeSearchInput)recipeSearchInput.addEventListener("input",renderRecipeBook);
-document.querySelectorAll(".recipeFilter").forEach(button=>button.addEventListener("click",()=>{
- recipeFilter=button.dataset.filter;renderRecipeBook();
-}));
 document.getElementById("craftTakeButton").addEventListener("click",()=>{
  const r=matchingRecipe();if(!r)return;
  craftCells.fill(null);
