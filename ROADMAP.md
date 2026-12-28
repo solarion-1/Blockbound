@@ -236,7 +236,12 @@ These ideas extend the core roadmap. Prioritize them after the underlying world,
 | **4.3** | Frontier and settlement building | Expandable villages, player outposts, NPC roles, trade routes, settlement defense and town decoration. |
 | **4.4** | Engineering and automation | Expanded machines, logic components, advanced transport, elevators, item networks and large-scale farms. |
 | **4.5** | Adventure and challenge update | New challenge dungeons, puzzle vaults, optional bosses, quest chains, rare relic collections and replayable expeditions. |
-| **4.x** | Ongoing world updates | More biomes, creatures, structures, building sets, accessibility improvements, performance work and community-requested features. |
+| **4.6** | Weather, seasons and ecology | Optional seasonal world changes, richer weather, migrating wildlife, ecosystem balance, crop calendars and environmental events. |
+| **4.7** | Magic, relics and mysteries | Original spell-like tools, ancient artifacts, rune puzzles, rare magical structures and carefully balanced exploration abilities. |
+| **4.8** | Ocean, coast and naval life | Boats and ship upgrades, coastal settlements, sea caves, underwater ruins, marine life, ocean expeditions and treasure routes. |
+| **4.9** | Creative, builders and community tools | Advanced world editing, blueprints, build challenges, photo mode, custom presets and shareable seed/challenge codes. |
+| **5.0** | World expansion and long-term polish | New original regions, optional adventure arcs, deeper settlement systems, performance improvements and accumulated player-requested features. |
+| **5.x** | Ongoing world updates | More biomes, creatures, structures, building sets, accessibility improvements, performance work and community-requested features. |
 
 ## Feature design rules
 
@@ -248,3 +253,130 @@ These ideas extend the core roadmap. Prioritize them after the underlying world,
 - Optional realism systems (seasons, temperature, spoilage) must be configurable and must not turn ordinary play into tedious chores.
 - Keep the game single-player focused; no split-screen multiplayer.
 - Prefer original Blockbound art, code, names and sound rather than copying proprietary Minecraft assets.
+
+
+## New brainstorming batch — world systems and long-term depth
+
+This backlog is intentionally broad. It is a source of future features, not a promise that every idea belongs in the core 1.0 release. Prefer features that create interesting decisions and emergent play without making the game grindy.
+
+### 1. Geology, mining and underground life
+
+- [ ] **Distinct underground regions:** crystal caverns, fungal caves, lava tubes, flooded caverns, root caves, wind-carved tunnels and enormous open chambers.
+- [ ] **Geode networks:** discoverable geodes with layered shells, crystal clusters, collectible shards and decorative/crafting uses.
+- [ ] **Ore identity:** ore veins with recognizable shapes and depth ranges, occasional large deposits, and biome-specific minerals.
+- [ ] **Mining hazards:** unstable gravel/rock, lava pockets, gas vents and falling formations with readable warning cues.
+- [ ] **Underground water systems:** springs, underground rivers, aquifers, waterfalls and connected cave pools.
+- [ ] **Cave ecosystems:** glow bugs, cave fish, bats, blind creatures, fungal growth and creatures that react to light.
+- [ ] **Rare mining finds:** fossils, meteor fragments, ancient tools, buried machinery and unusual mineral formations.
+- [ ] **Mining equipment:** lantern helmets, climbing gear, ropes, portable supports and improved survey tools.
+- [ ] **Ore processing choices:** smelting, crushing or washing where appropriate, with recipes that add decisions rather than mandatory busywork.
+- [ ] **Cave mapping:** a craftable survey map that gradually reveals explored underground areas.
+
+### 2. Oceans, rivers and coastal play
+
+- [ ] **Waterfalls and rapids:** rivers that widen, bend and flow toward lakes/oceans; safe and dangerous currents in selected locations.
+- [ ] **Freshwater habitats:** lakes, ponds, marshes and rivers with different fish, frogs, plants and shoreline materials.
+- [ ] **Tides and storms:** optional coastal water-level variation and storm waves, designed not to destroy player builds.
+- [ ] **Boating gameplay:** paddling, sail upgrades, storage boats, docks, buoys and navigation by map/compass.
+- [ ] **Coastal settlements:** fishing villages, lighthouses, harbors, piers, shipyards and trade routes.
+- [ ] **Underwater equipment:** diving helmet or potion alternatives, lights, air pockets, sonar-like locator and underwater building pieces.
+- [ ] **Marine food chains:** small fish, larger predators, scavengers and peaceful giants with sensible population limits.
+- [ ] **Ocean expeditions:** multi-room wrecks, sunken vaults, underwater caves and rare salvage.
+- [ ] **Aquarium and habitat building:** tanks or contained habitats for displaying selected fish without allowing creatures to escape or multiply endlessly.
+- [ ] **Water quality and biome identity:** coral-friendly warm seas, cold kelp forests, murky swamps and deep dark water zones.
+
+### 3. Magic, artifacts and ancient technology
+
+- [ ] **Rune system:** discover runes in structures and combine them at a special station for utility effects such as light, detection, protection or mobility.
+- [ ] **Relic equipment:** rare tools with one distinctive ability and a clear drawback or cooldown.
+- [ ] **Ancient mechanisms:** puzzle doors, rotating pillars, pressure sequences, hidden switches and power-routing rooms.
+- [ ] **Magic progression:** unlock abilities through exploration and crafting rather than random payoffs; keep ordinary tools useful.
+- [ ] **Artifact collection:** catalog discoveries in a journal, display them in cases and earn cosmetic milestones.
+- [ ] **Portal lore:** optional clues explaining the world's dimensions and why their structures exist.
+- [ ] **Ancient machines:** dormant devices restored with rare components to reveal maps, open shortcuts or activate challenge rooms.
+- [ ] **Balanced limits:** no spell or relic should make mining, combat, travel or survival equipment obsolete.
+
+### 4. Settlements, NPCs and player communities (single-player simulation)
+
+- [ ] **Village reputation:** actions can improve or harm trust; reputation affects prices, access and available requests.
+- [ ] **Village growth:** protect and supply a settlement to unlock new homes, job sites, decorations and trade options.
+- [ ] **NPC daily routines:** villagers move between home, work, gathering places and shelter, with sensible schedules.
+- [ ] **Specialist NPCs:** cartographers, builders, farmers, guards, cooks, healers and explorers with distinct services.
+- [ ] **Settlement requests:** deliver materials, repair structures, clear threats, escort a trader or locate a lost supply cache.
+- [ ] **Outpost management:** assign a small number of helpers to simple jobs such as tending crops or collecting nearby resources, with clear limits.
+- [ ] **Trade caravans:** occasional traveling groups with guards, pack animals and region-specific goods.
+- [ ] **Village festivals:** optional seasonal events, decorations, food stalls and small minigames.
+- [ ] **Rescue and rebuilding:** find abandoned settlements and restore them with materials and completed tasks.
+- [ ] **NPC safety:** villagers seek shelter during raids/storms and avoid walking into hazards or hostile mobs.
+
+### 5. Player progression and customization
+
+- [ ] **Skill journal rather than mandatory skill grind:** track activities such as mining, farming, fishing, building and exploration; rewards are mostly knowledge, cosmetics or small convenience unlocks.
+- [ ] **Cosmetic customization:** clothing, capes, armor trims, banners, emotes and color palettes using earned in-world materials.
+- [ ] **Loadout presets:** save equipment/hotbar arrangements for building, mining, exploration and combat.
+- [ ] **Home respawn choices:** beds and later crafted waystones/recall markers with balanced costs and clear travel restrictions.
+- [ ] **Personal journal:** notes, discovered recipes, maps, creature records, boss hints and a checklist of unfinished discoveries.
+- [ ] **Collection museum:** display fossils, relics, rare mob drops, pottery, banners and trophies.
+- [ ] **Milestone rewards:** unlock cosmetic titles, decorative trophies and new challenges without making early gear obsolete.
+- [ ] **Difficulty customization:** independently tune hostile mob strength, hunger, resource abundance and environmental hazards.
+- [ ] **Optional permadeath mode:** clearly separate rules and saves so it cannot accidentally overwrite a normal Survival world.
+- [ ] **World goals:** player-selected objectives such as build a village, map every biome, defeat bosses or create an automated base.
+
+### 6. Travel and navigation
+
+- [ ] **Wayfinding:** coordinates, compass bearings, map markers, named locations and a journal of visited structures.
+- [ ] **Path networks:** craftable paths, signposts, trail markers, bridges and road decorations.
+- [ ] **Gliding and climbing:** ropes, ladders, climbing anchors, gliders and safe fall-recovery equipment.
+- [ ] **Transport stations:** minecart stops, boat docks, mount pens, loading platforms and route indicators.
+- [ ] **Pack animals:** balanced carrying capacity, follow behavior, safe storage and recovery if an animal wanders away.
+- [ ] **Exploration tools:** spyglass, survey flag, depth gauge, weather vane and structure-finding clues.
+- [ ] **Portal hub building:** player-designed linked gateways with labels and safe arrival zones.
+- [ ] **Journey records:** distance traveled, regions discovered, structures found and expedition notes.
+
+### 7. Farming, cooking and crafting depth
+
+- [ ] **More crops:** berries, root vegetables, grains, orchard trees, mushrooms and biome-specific plants.
+- [ ] **Orchards and gardens:** fruit trees, pruning/harvest cycles, decorative hedges and flower breeding.
+- [ ] **Cooking recipes:** stews, breads, pies, grilled fish, preserved foods and meals with simple, understandable benefits.
+- [ ] **Kitchen stations:** cooking pot, oven, cutting board and storage pantry as optional craftable workstations.
+- [ ] **Animal products:** milk, wool, eggs, honey, feathers and hides with ethical, renewable collection loops.
+- [ ] **Seed discovery:** find rare crop varieties in villages, structures and distant biomes.
+- [ ] **Crafting quality of life:** recipe pinning, ingredient substitution where safe, batch crafting and clear missing-material indicators.
+- [ ] **Workshop organization:** labeled bins, tool racks, crafting station links and storage search.
+- [ ] **Repair and recycling:** recover some materials from worn tools or dismantled blocks without infinite duplication exploits.
+
+### 8. Creative mode and world authoring
+
+- [ ] **World-edit selection tools:** select cuboids, replace/fill blocks, copy/paste structures and undo/redo with strict size limits.
+- [ ] **Prefab library:** save player-made houses, farms, bridges and redstone-like circuits as reusable local templates.
+- [ ] **Terrain sculpting:** raise/lower terrain, paint biome surfaces and place water with preview and undo.
+- [ ] **Mob/structure testing tools:** spawn test creatures, inspect entity state and regenerate a test region without affecting Survival.
+- [ ] **Time and environment controls:** freeze time, set weather, adjust daylight and toggle selected world effects.
+- [ ] **Custom challenge editor:** choose seed, starting inventory, goals, difficulty and allowed dimensions.
+- [ ] **Build gallery in-world:** display favorite builds and blueprints locally; no online sharing service is required.
+- [ ] **Accessibility for creators:** grid snapping, rotate/mirror, placement preview, color selection and clear tooltips.
+
+### 9. Reliability, modding and long-term support
+
+- [ ] **World integrity checks:** detect malformed saves, missing chunks and invalid block/entity data; offer backup restore rather than silently deleting progress.
+- [ ] **Crash recovery:** autosave checkpoints, last-known-good save and a clear recovery prompt.
+- [ ] **World version migration:** preserve old worlds when block IDs, recipes, mobs or terrain formats change.
+- [ ] **Seed reproducibility:** document generation version so a seed behaves predictably within that version.
+- [ ] **Performance telemetry for tests:** record chunk generation time, entity counts, frame timing and memory estimates in test runs without collecting personal data.
+- [ ] **Developer test worlds:** deterministic small worlds for testing water, mobs, portals, structures, boss encounters and automation.
+- [ ] **Optional mod/plugin architecture:** only after core APIs and save compatibility are stable; isolate extensions and provide enable/disable controls.
+- [ ] **Content packs:** allow original block, recipe, structure and creature definitions through validated data files.
+- [ ] **Accessibility QA:** test keyboard-only navigation, scalable UI, readable contrast, captions and reduced-motion settings.
+- [ ] **Release compatibility matrix:** test supported browsers, desktop sizes, graphics fallbacks and lower-end hardware.
+
+### 10. New optional post-launch milestones
+
+| Version | Theme | Candidate features |
+|---|---|---|
+| **4.6** | Weather, seasons and ecology | Seasonal ambience, wildlife migration, crop calendars, storms and ecosystem simulation. |
+| **4.7** | Magic and ancient mysteries | Runes, relics, ancient mechanisms, artifact collections and optional lore quests. |
+| **4.8** | Ocean and coastal life | Harbors, lighthouses, sea expeditions, underwater equipment, coastal settlements and marine ecosystems. |
+| **4.9** | Creative world authoring | Terrain sculpting, prefab library, world-edit tools, challenge editor and local build gallery. |
+| **5.0** | World expansion | More original regions, settlement growth, deeper simulation, adventure arcs and a major stability/performance pass. |
+| **5.1+** | Long-term content | Validated content packs, optional mod support, new structures, creatures, building themes and player-requested expansions. |
+
