@@ -7,21 +7,45 @@
 
 This roadmap defines a practical, feature-complete voxel survival game. "100% complete" means every promised Blockbound system is implemented, tested, balanced, and stable; it does not mean a literal recreation of every Minecraft feature.
 
-## Release sequence
+## Version map
 
-| Version | Focus | Completion criteria |
+The versions below are an ordered development plan, not a claim that these features are already implemented. Each release should be playable and regression-tested before moving on. Small fixes can ship between milestones. The target is **Blockbound 4.0 / 1.0**, with complete, connected gameplay systems rather than a collection of visual placeholders.
+
+| Version | Release focus | Main systems and completion goals |
 |---|---|---|
-| **2.8** | Aquatic ecosystems and test foundation | Water-column-validated aquatic spawns; fish, salmon, tropical fish, pufferfish, squid, dolphins, turtles and jellyfish; browser startup, Survival, Creative and aquatic regression tests. |
-| **2.9** | Water, rivers and environment | Reliable water surfaces and swimming; river/lake generation; underwater visibility; aquatic plants and coral; no land-spawn or water-clipping regressions. |
-| **3.0** | Survival and inventory polish | Reliable item pickup, stacking, dropping, equipment, armor effects, hunger, health, death/respawn and save/continue. |
-| **3.1** | Crafting and progression | Complete recipe-book tiers and trials; consistent 2x2/3x3 progression; tools, stations, smelting and recipe unlock tests. |
-| **3.2** | Farming, food and animals | Crop growth, breeding, animal drops, cooking, fishing balance and renewable food loops. |
-| **3.3** | Combat and hostile mobs | Mob pathfinding, line-of-sight, height limits, damage, knockback, drops, spawning rules and boss encounters. |
-| **3.4** | Structures and villages | Functional villages, villagers, trading, chests/loot, caves, mines, temples, ruins and structure generation checks. |
-| **3.5** | Dimensions and endgame | Nether and End progression, portals, dimension-specific resources, bosses and a clear endgame objective. |
-| **3.6** | Building and world systems | More block families, doors, fences, stairs, slabs, lighting, redstone-style mechanisms and dependable block interaction. |
-| **3.7** | World generation and performance | Larger varied biomes, chunk streaming, safe world persistence, memory/CPU improvements and low-end PC testing. |
-| **3.8 / 1.0** | Full-game completion and release hardening | Accessibility and settings, tutorial/onboarding, save migration, balance pass, full regression suite, bug fixing and release checklist. |
+| **2.8** | Aquatic ecosystem repair + test foundation | Correct ocean-only aquatic spawning; fish, salmon, tropical fish, pufferfish, squid, dolphins, turtles and jellyfish; test-only diagnostics; reliable startup/Survival/Creative/aquatic browser tests. |
+| **2.9** | Water and natural environments | Stable water geometry and swimming; rivers, lakes, beaches and shorelines; coral reefs, kelp, seagrass, underwater visibility and fluid regression tests. |
+| **3.0** | Survival foundations | Health, hunger/saturation, armor calculations, fall/fire/drowning/lava damage, status effects, death/respawn, item drops, pickup/stacking, inventory transfers and save/continue. |
+| **3.1** | Crafting, tools and progression | Full recipe book; 2x2 then 3x3 progression and trials; tool tiers/durability; crafting table, furnace, smoker, blast furnace, anvil, grindstone, smithing table and loom. |
+| **3.2** | Food, farming and living creatures | Crop growth/hydration, seeds, composting, cooking, expanded food, animal breeding/drops, bees/honey/pollination, pets/taming, fishing improvements and renewable food loops. |
+| **3.3** | Combat and hostile encounters | Reliable mob AI/pathfinding/line-of-sight, height limits, knockback, weapons, bows/crossbows, shields, arrows, armor balance, hostile mob variants, mini-bosses and combat loot. |
+| **3.4** | Villages and inhabited world | Generated villages, villagers/professions/workstations/schedules, beds, trading/restocking, wandering traders, patrols, raids, pets and functional village protection/rewards. |
+| **3.5** | Exploration, caves and archaeology | Biome expansion; lush/dripstone/deep-dark caves, aquifers, ravines, geodes, fossils, mineshafts, dungeons, ancient cities, archaeology/brushes/pottery, shipwrecks, ruins, temples, monuments, outposts, mansions, trial chambers and treasure maps. |
+| **3.6** | Nether expansion | Five distinct Nether biomes; portal linking/safe travel; Nether resources; fortress and bastion interiors/loot; ghasts, piglins, zombified piglins, hoglins, zoglins, striders, blazes, wither skeletons and magma cubes; bartering, Nether wart, brewing ingredients and Netherite progression. |
+| **3.7** | End dimension and endgame | Stronghold discovery and portal activation; main/outer islands and gateways; obsidian pillars/crystals; complete Ender Dragon boss phases/rewards; Endermen, shulkers, endermites; End cities/ships, chorus, purpur, Elytra, Dragon Head, Dragon Egg and reliable return progression. |
+| **3.8** | Building and redstone-like automation | Full block shape families; doors/trapdoors/gates/fences/walls/stairs/slabs/glass/lighting; buckets and predictable fluid updates; switches, buttons, plates, levers, repeaters, comparators, observers, lamps, pistons, dispensers, droppers, hoppers and persistent item transport. |
+| **3.9** | Transportation, tools and quality of life | Boats, minecarts, rails/powered rails, mounts/saddles/leads, Elytra polish, maps/compasses/clocks, banners/signs/item frames/paintings, storage sorting/search, tooltips, achievements, tutorial, rebindable controls, audio/video settings and accessibility. |
+| **4.0 / 1.0** | Complete game, performance and release hardening | Full end-to-end progression audit; world seeds/chunk streaming; save backups/migration/recovery; performance and memory testing on lower-end PCs; balance, accessibility, bug fixing, visual/manual gameplay checks and complete automated regression suite. |
+
+### Additional ideas to consider within those milestones
+
+These are included in the scope and should be prioritized where they naturally fit:
+
+- **More bosses and rare encounters:** an optional ocean/abyss boss, a dangerous cave guardian, rare biome-specific mini-bosses and rematch challenges with unique rewards.
+- **Weather and seasons:** rain, thunderstorms, snow accumulation in cold biomes and optional seasonal changes that affect crops and ambience without making survival tedious.
+- **World events:** raids, travelling merchants, patrols, meteor-like rare events, wandering camps and rescue/defense encounters.
+- **Treasure and secrets:** buried treasure clues, locked vaults, hidden rooms, secret parkour/ruin challenges, rare fossils and collectible relics.
+- **Ocean depth progression:** deep trenches, underwater caves, shipwreck variants, ocean ruins, monuments, kelp forests, treasure and special aquatic loot.
+- **More wildlife:** frogs, goats, camels, bats, foxes, pandas, polar bears, rabbits, bees and biome-specific ambient creatures with sensible behavior.
+- **Pets and companions:** tameable animals, follow/stay/sit commands, collars or cosmetic customization, and useful but balanced companion behavior.
+- **Transport networks:** boats, minecarts, rails, powered rails, stations, mounts, saddles, leads and safe long-distance travel.
+- **Exploration equipment:** maps, locator tools, compasses, clocks, spyglass, recovery tools, backpacks or other balanced storage upgrades.
+- **Decorative and social building:** banners, signs, bookshelves, lecterns, item frames, paintings, armor stands, pottery and furniture-like utility blocks.
+- **Advanced farms:** crop automation, animal pens, bee farms, fishing setups, mob farms and item sorting, with limits to prevent performance collapse.
+- **Creative and building tools:** flight, search, copy/fill-style area tools, time/weather controls, spawn controls and world editing that cannot corrupt Survival saves.
+- **World customization:** world seeds, difficulty, starting options, biome/structure toggles, world backup/restore and optional challenge presets.
+- **Accessibility and polish:** remappable keys, UI scaling, color-aware indicators, reduced motion, subtitles, camera sensitivity, tutorial hints and clear sound/visual feedback.
+
 
 ## What counts as 100% complete
 
