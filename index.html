@@ -572,6 +572,7 @@ function generateChunk(chunkX,chunkZ){
    if(biome==="Snowy Mountains"||biome==="Taiga")surface="snow";
    if(biome==="Badlands")surface="sand";
    if(biome==="Mushroom Island")surface="grass";
+   if(nearWater)surface="sand";
    for(let y=-4;y<height;y++){
     if(isCave(x,y,z,height))continue;
     let type="stone";
