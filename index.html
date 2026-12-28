@@ -1121,38 +1121,33 @@ function craftRecipeFromBook(id){
 function renderRecipeBook(){
  const book=document.getElementById("recipeBook");if(!book)return;
  book.innerHTML="";
- const query=(document.getElementById("recipeSearch")?.value||"").trim().toLowerCase();
- let shown=0,total=0;
+ let shown=0;
  for(const [id,r] of Object.entries(recipeDefinitions)){
   const unlocked=recipeIsUnlocked(id,r),craftable=unlocked&&recipeIsCraftable(r);
-  if(recipeFilter==="craftable"&&!craftable)continue;
-  if(recipeFilter==="unlocked"&&!unlocked)continue;
   const ingredients=Object.entries(r.needs).map(([k,v])=>`${v} ${itemInfo(k)?.name||k}`).join(" + ");
   const discoverText=r.discover.map(k=>itemInfo(k)?.name||k).join(" ");
-  const haystack=(r.name+" "+id+" "+ingredients+" "+discoverText).toLowerCase();
-  if(query&&!haystack.includes(query))continue;
-  total++;
   const entry=document.createElement("button");
   entry.type="button";
   entry.className="recipeEntry recipeButton"+(unlocked?"":" locked")+(craftable?" craftable":"");
   const detail=unlocked?ingredients:`Discover: ${discoverText}`;
   entry.innerHTML=`<span>${unlocked?"📖":"🔒"} <b>${r.name}</b></span><small>${detail}</small><span class="recipeState">${!unlocked?"LOCKED":craftable?"✓ READY TO CRAFT":"MISSING INGREDIENTS"}</span>`;
   entry.disabled=!unlocked;
-  entry.title=unlocked?(craftable?"Click to craft this recipe":"You have discovered this recipe, but need more ingredients."):"Discover this recipe first";
+  entry.title=unlocked?(craftable?"Click to craft":"Gather the listed ingredients first."):"Discover this recipe first";
   entry.addEventListener("click",()=>craftRecipeFromBook(id));
   book.appendChild(entry);shown++;
  }
  document.getElementById("recipeCount").textContent=`${shown} recipes · ${unlockedRecipes.size} discovered`;
  if(!shown){const empty=document.createElement("div");empty.className="recipeEmpty";empty.textContent="No recipes discovered yet. Gather materials to unlock recipes.";book.appendChild(empty);}
- document.querySelectorAll(".recipeFilter").forEach(button=>button.classList.toggle("active",button.dataset.filter===recipeFilter));
  const bookRoman=["I","II","III","IV"][craftLevel-1];
  document.getElementById("bookStatus").textContent=`📘 Crafting Book ${bookRoman} · ${unlockedRecipes.size} recipes discovered · ${["","2 × 2","3 × 3","4 × 4","9 × 9"][craftLevel]} grid`;
- document.getElementById("trialPanel").style.display=trialCompleted>=4?"none":"block";
+ const trialPanel=document.getElementById("trialPanel");
+ if(!trialPanel)return;
+ trialPanel.style.display=trialCompleted>=4?"none":"block";
  const nextTrial=trialActive&&trialDimension?trialDimension.n:trialCompleted+1;
  const trialNames=["The Bare-Handed Trial","The Bone Crypt","The Corrupted Wilds","The End Dimension"];
  const goals=["Defeat 3 zombies with your bare hands.","Defeat 3 skeletons and 2 spiders.","Defeat 3 creepers and 4 slimes.","Defeat the Enderman and the Warden champion."];
- document.querySelector("#trialPanel b").textContent=trialActive?`TRIAL ${nextTrial} IN PROGRESS`:trialCompleted>=4?"ALL TRIALS COMPLETE":`TRIAL ${nextTrial}: ${trialNames[nextTrial-1]}`;
- document.querySelector("#trialPanel p").textContent=trialActive?goals[nextTrial-1]:trialCompleted>=4?"You have conquered all four dimensions.":`${goals[nextTrial-1]} Each trial transports you to its own dimension. Complete it to unlock the next trial and crafting-book recipe.`;
+ trialPanel.querySelector("b").textContent=trialActive?`TRIAL ${nextTrial} IN PROGRESS`:trialCompleted>=4?"ALL TRIALS COMPLETE":`TRIAL ${nextTrial}: ${trialNames[nextTrial-1]}`;
+ trialPanel.querySelector("p").textContent=trialActive?goals[nextTrial-1]:trialCompleted>=4?"You have conquered all four dimensions.":`${goals[nextTrial-1]} Each trial transports you to its own dimension. Complete it to unlock the next trial and crafting-book recipe.`;
  document.getElementById("trialProgress").textContent=trialActive?`Trial ${nextTrial}: ${trialKills}/${[3,5,7,2][nextTrial-1]} defeated.`:trialCompleted>=4?"All four trials passed!":"Next trial unlocked. Enter when ready.";
  document.getElementById("trialButton").textContent=trialActive?"TRIAL ACTIVE":`ENTER TRIAL ${nextTrial}`;
  document.getElementById("trialButton").disabled=trialActive||trialCompleted>=4;
