@@ -609,6 +609,16 @@ function ensureChunksAround(x,z,radius=CHUNK_RADIUS){
 ensureChunksAround(0,8,1);
 generateStructures();
 
+// Read-only diagnostics are exposed only in explicit browser-test mode.
+if(new URLSearchParams(location.search).has("test")){
+ window.__blockboundTest={
+  biomeAt:(x,z)=>getBiome(x,z),
+  blockAt:(x,y,z)=>getBlock(x,y,z)?.type||null,
+  aquaticTypes:[...aquaticTypes],
+  aquaticCreatures:()=>creatures.filter(c=>c.alive&&c.aquatic).map(c=>({type:c.type,x:c.group.position.x,y:c.group.position.y,z:c.group.position.z})),
+  aquaticColumn:(x,z)=>getAquaticColumn(x,z)
+ };
+}
 // --------------------------------------------
 // WATER
 // --------------------------------------------
@@ -1401,7 +1411,7 @@ function updateCreatureGrounding(c,delta){
 }
 
 function spawnAnimals(){
- const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20],["fish",256,0],["fish",257,2],["fish",255,-2]];
+ const spawns=[["cow",-10,5],["cow",-8,12],["sheep",-2,-7],["sheep",5,15],["pig",8,-10],["chicken",-15,20],["rabbit",-20,4],["deer",-18,18],["horse",4,4],["wolf",-22,-12],["bee",-7,22],["villager",1,-17],["ironGolem",2,-15],["bat",-10,-20]];
  for(const [type,x,z] of spawns)createCreature(type,x,z);
 }
 spawnAnimals();
@@ -2657,10 +2667,7 @@ defeatCreature=function(c){
 // Keep aquatic life in the ocean biome instead of the starting village.
 const fishSpawnRecords=creatures.filter(c=>c.type==="fish");
 for(const c of fishSpawnRecords){scene.remove(c.group);creatures.splice(creatures.indexOf(c),1);}
-function spawnOceanLife(){
- for(const [type,x,z] of [["fish",258,0],["fish",260,3],["fish",255,-4],["drowned",262,5],["guardian",267,-3]])createCreature(type,x,z);
-}
-spawnOceanLife();
+// Aquatic creatures are spawned only after water-column validation is installed below.
 // Extra landmarks in the Overworld: desert temple, woodland ruin, and a mine entrance.
 function addOverworldLandmarks(){
  const templeX=92,templeZ=12,ty=terrainHeight(templeX,templeZ);
@@ -2898,6 +2905,15 @@ createCreature=function(type,x,z,arena=null){
  c.wanderTimer=0;c.direction=Math.random()*Math.PI*2;
  if(c.nameTag){c.group.remove(c.nameTag);c.nameTag=createCreatureNameTag(type);c.nameTag.visible=false;c.group.add(c.nameTag);}
 };
+// Generate a real ocean region and populate it only after the aquatic
+// water-column guard is installed. These coordinates are in the Ocean biome.
+ensureChunksAround(205,0,1);
+for(const [type,x,z] of [
+ ["fish",200,0],["salmon",202,2],["tropicalFish",204,-2],
+ ["pufferfish",206,1],["squid",208,-1],["dolphin",201,4],
+ ["turtle",205,5],["jellyfish",209,3]
+])createCreature(type,x,z);
+
 const oldAquaticUpdate=updateCreatures;
 updateCreatures=function(delta){
  oldAquaticUpdate(delta);
