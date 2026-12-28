@@ -609,16 +609,6 @@ function ensureChunksAround(x,z,radius=CHUNK_RADIUS){
 ensureChunksAround(0,8,1);
 generateStructures();
 
-// Read-only diagnostics are exposed only in explicit browser-test mode.
-if(new URLSearchParams(location.search).has("test")){
- window.__blockboundTest={
-  biomeAt:(x,z)=>getBiome(x,z),
-  blockAt:(x,y,z)=>getBlock(x,y,z)?.type||null,
-  aquaticTypes:[...aquaticTypes],
-  aquaticCreatures:()=>creatures.filter(c=>c.alive&&c.aquatic).map(c=>({type:c.type,x:c.group.position.x,y:c.group.position.y,z:c.group.position.z})),
-  aquaticColumn:(x,z)=>getAquaticColumn(x,z)
- };
-}
 // --------------------------------------------
 // WATER
 // --------------------------------------------
@@ -2913,6 +2903,18 @@ for(const [type,x,z] of [
  ["pufferfish",206,1],["squid",208,-1],["dolphin",201,4],
  ["turtle",205,5],["jellyfish",209,3]
 ])createCreature(type,x,z);
+
+// Install test diagnostics only after aquaticTypes and the validated spawns exist.
+// The production game does not expose this read-only API.
+if(new URLSearchParams(location.search).has("test")){
+ window.__blockboundTest={
+  biomeAt:(x,z)=>getBiome(x,z),
+  blockAt:(x,y,z)=>getBlock(x,y,z)?.type||null,
+  aquaticTypes:[...aquaticTypes],
+  aquaticCreatures:()=>creatures.filter(c=>c.alive&&c.aquatic).map(c=>({type:c.type,x:c.group.position.x,y:c.group.position.y,z:c.group.position.z})),
+  aquaticColumn:(x,z)=>getAquaticColumn(x,z)
+ };
+}
 
 const oldAquaticUpdate=updateCreatures;
 updateCreatures=function(delta){
