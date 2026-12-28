@@ -561,8 +561,14 @@ function generateChunk(chunkX,chunkZ){
   for(let z=startZ;z<endZ;z++){
    const biome=getBiome(x,z);
    const height=terrainHeight(x,z);
+   const river=Math.abs(Math.sin((x+z*.42)*.035)+Math.sin((z-x*.27)*.025));
+   const riverWet=(px,pz)=>Math.abs(Math.sin((px+pz*.42)*.035)+Math.sin((pz-px*.27)*.025))<.105;
+   const nearWater=biome==="Ocean"||river<.105||
+    getBiome(x+1,z)==="Ocean"||getBiome(x-1,z)==="Ocean"||
+    getBiome(x,z+1)==="Ocean"||getBiome(x,z-1)==="Ocean"||
+    riverWet(x+1,z)||riverWet(x-1,z)||riverWet(x,z+1)||riverWet(x,z-1);
    let surface="grass";
-   if(biome==="Desert"||biome==="Ocean")surface="sand";
+   if(biome==="Desert"||biome==="Ocean"||nearWater)surface="sand";
    if(biome==="Snowy Mountains"||biome==="Taiga")surface="snow";
    if(biome==="Badlands")surface="sand";
    if(biome==="Mushroom Island")surface="grass";
@@ -574,7 +580,6 @@ function generateChunk(chunkX,chunkZ){
     else type=oreAt(x,y,z);
     addBlock(type,x,y,z);
    }
-   const river=Math.abs(Math.sin((x+z*.42)*.035)+Math.sin((z-x*.27)*.025));
    if(biome==="Ocean"||river<.105){const waterTop=biome==="Ocean"?5:3;for(let wy=height;wy<=waterTop;wy++)if(!getBlock(x,wy,z))addBlock("water",x,wy,z);}
   }
  }
@@ -2910,6 +2915,9 @@ if(new URLSearchParams(location.search).has("test")){
  window.__blockboundTest={
   biomeAt:(x,z)=>getBiome(x,z),
   blockAt:(x,y,z)=>getBlock(x,y,z)?.type||null,
+  terrainHeight:(x,z)=>terrainHeight(x,z),
+  riverAt:(x,z)=>Math.abs(Math.sin((x+z*.42)*.035)+Math.sin((z-x*.27)*.025))<.105,
+  surfaceBlockAt:(x,z)=>getBlock(x,terrainHeight(x,z)-1,z)?.type||null,
   aquaticTypes:[...aquaticTypes],
   aquaticCreatures:()=>creatures.filter(c=>c.alive&&c.aquatic).map(c=>({type:c.type,x:c.group.position.x,y:c.group.position.y,z:c.group.position.z})),
   aquaticColumn:(x,z)=>getAquaticColumn(x,z)
