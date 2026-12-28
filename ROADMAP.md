@@ -2,10 +2,10 @@
 
 **Current baseline:** 2.7 (fishing and aquatic loot)
 **Current development release:** 2.8 (aquatic ecosystem repair, browser testing)
-**Planned full-game target:** 3.8 / 1.0 Complete
-**Estimated remaining releases:** 11 (2.8 through 3.8)
+**Planned full-game target:** 4.0 / 1.0 Complete
+**Estimated remaining milestones:** 13 (2.8 through 4.0)
 
-This roadmap defines a practical, feature-complete voxel survival game. "100% complete" means every promised Blockbound system is implemented, tested, balanced, and stable; it does not mean a literal recreation of every Minecraft feature.
+This roadmap defines a practical, feature-complete voxel survival game. "100% complete" means every promised Blockbound system is implemented, tested, balanced, and stable; it does not mean a literal recreation of every Minecraft feature. Versions after 4.0 are optional post-launch expansion milestones, not requirements for the 1.0 release.
 
 ## Version map
 
@@ -143,3 +143,108 @@ The following are planned systems, not claims that they already exist. Add them 
 The game is not dimension-complete merely because portals or landmarks exist. Nether and End acceptance requires their terrain, structures, creatures, resources, progression, boss/loot loops and return travel to work in Survival. Add automated regression coverage for portal travel, dimension persistence, representative biome/structure generation, dimension-specific mob rules, Netherite progression, stronghold-to-End access, dragon mechanics, End-city loot and Elytra flight. Where full automation is impractical, record the manual gameplay check separately.
 
 Other required end-to-end tests should cover inventory transfers and stacking, tool durability, crafting unlocks, smelting, armor, hunger/death/respawn, villager trading, structure loot, redstone signals, fluid updates, mounts/vehicles, save/reload and Creative tools. Test fresh worlds and upgraded existing saves. A feature is not complete if it only appears in a menu, exists as an unreachable item, or has no functional gameplay loop.
+
+
+## Expanded idea bank — additional systems
+
+These ideas extend the core roadmap. Prioritize them after the underlying world, inventory, save, AI and interaction systems are stable. Keep each mechanic connected to real gameplay, recipes, world generation and persistence.
+
+### Exploration, discovery and world storytelling
+
+- [ ] **Landmarks and points of interest:** distant mountain peaks, giant trees, meteor craters, abandoned camps, ruined bridges, watchtowers and natural arches that help players navigate and reward exploration.
+- [ ] **Procedural micro-structures:** small camps, hunter cabins, shrines, wells, roadside ruins, fishing huts and cave entrances that make travel feel less empty without overwhelming the world.
+- [ ] **Environmental storytelling:** readable journals, maps, abandoned equipment, murals and clues that tell short stories about lost settlements and expeditions.
+- [ ] **Treasure-hunting tools:** cartographer maps, buried-cache clues, metal detectors or compass-like relic locators, with fair hints instead of random guessing.
+- [ ] **Discoverable world wonders:** rare biome formations, giant fossil skeletons, crystal caverns, petrified forests and unusual island chains.
+- [ ] **Cave navigation:** placeable markers, chalk/torch trails, cave maps and clearer depth/coordinate displays to help players find their way home.
+- [ ] **Exploration collections:** fossils, pottery patterns, banners, music discs or original collectible artifacts displayed in a museum room or journal.
+- [ ] **Dynamic points of interest:** locations that can be revisited after events, repaired, reclaimed or used as player outposts.
+
+### Deeper survival and simulation
+
+- [ ] **Temperature and exposure:** hot/cold environments, insulation from armor/clothing, shelter and campfires; make it optional or forgiving enough not to become busywork.
+- [ ] **Shelter and sleeping:** beds set spawn points, skip night with sensible rules, and sheltered areas protect from weather or hostile spawns.
+- [ ] **Camping equipment:** tents, bedrolls, campfires, cooking pots, portable storage and temporary respawn markers with balanced limits.
+- [ ] **Food quality:** meals with different saturation and short, readable buffs; avoid an excessive ingredient grind.
+- [ ] **Food preservation:** drying racks, smokehouses, storage containers and spoilage only if it can be implemented clearly and optionally.
+- [ ] **Injury and recovery:** status effects from hazards, bandages or healing items, and recovery through food/rest without adding frustrating random penalties.
+- [ ] **Durable gear maintenance:** repair kits, material-based repairs and equipment upgrades with transparent costs.
+- [ ] **Environmental hazards:** powder snow, freezing water, hot blocks, falling stalactites, cave gas pockets or unstable terrain, each with clear visual/audio warnings.
+- [ ] **Wildlife ecology:** predators hunt prey, animals seek food/water, creatures flee threats, and populations recover rather than spawning endlessly.
+- [ ] **Mob behavior cycles:** sleeping, shelter-seeking, group movement, territorial defense and day/night activity patterns.
+
+### More mobs and creature behaviors
+
+- [ ] **Biome-specific passive life:** deer, boars, squirrels, songbirds, penguins, seals, fireflies and other original wildlife suited to each biome.
+- [ ] **More aquatic life:** whales or large peaceful sea creatures, crabs, lobsters, seahorses, eels and deep-sea glowing creatures, with safe and distinct behavior.
+- [ ] **Utility creatures:** pack animals, rideable animals, pollinators and creatures that help locate resources without replacing exploration.
+- [ ] **Rare variants:** naturally uncommon color/pattern variants with collection value but no unfair combat advantage.
+- [ ] **Creature interactions:** feeding, breeding cooldowns, offspring growth, trust, taming and animal needs that are simple to understand.
+- [ ] **Mob ecosystem rules:** prevent hostile mobs from appearing in lit/safe bases, avoid spawning inside solid blocks, and cap populations by chunk and performance budget.
+- [ ] **Distinct AI roles:** ambushers, guards, ranged attackers, burrowers, swimmers, flyers and group defenders with readable telegraphs.
+
+### Building, decoration and player-made bases
+
+- [ ] **Roofing and trim blocks:** roof tiles, corner pieces, beams, pillars, trims and multiple wood/stone variants for richer builds.
+- [ ] **Furniture with utility:** chairs/rest points, tables, cabinets, wardrobes, kitchen blocks, lamps and functional storage furniture.
+- [ ] **Player-owned claims:** optional protection for a base, trusted access settings and safeguards against accidental terrain damage.
+- [ ] **Blueprints and build templates:** save a structure as a blueprint and place a transparent guide for rebuilding it; keep copying/importing safe and local.
+- [ ] **Paint and customization:** dyeable blocks, banners, armor trims, signs, bed colors and configurable decorative patterns.
+- [ ] **Landscaping:** paths, garden beds, planters, hedges, water features, retaining walls and terrain shaping tools.
+- [ ] **Functional home stations:** storage labels, crafting access, cooking stations, repair stations, map walls and organized work areas.
+- [ ] **Building helpers:** grid snapping, rotate/mirror placement, undo for recent Creative edits and optional placement previews.
+- [ ] **Lighting controls:** lantern chains, colored lights, switches and adjustable light levels where performance permits.
+
+### Automation, farming and engineering
+
+- [ ] **Logic components:** signal strength, pulse timing, delays, toggle memory, sensors, wireless-like links only if balanced, and debugging indicators.
+- [ ] **Mechanical devices:** elevators, drawbridges, trapdoors, cranes, rotating display mechanisms and simple moving platforms.
+- [ ] **Farm machinery:** seed planters, harvesters, irrigation channels and collection systems assembled from craftable components.
+- [ ] **Resource processing chains:** ore washing/crushing, alloying or other optional machines with clear recipes and balanced outputs.
+- [ ] **Power and fuel choices:** redstone-like power, wind/water wheels or other original power sources; make automation understandable and avoid opaque energy spreadsheets.
+- [ ] **Storage networks:** filters, item routing, overflow protection, labels and visual indicators for full/blocked containers.
+- [ ] **Contraption safety:** prevent infinite item/fluid loops, runaway entity spawning and circuits that freeze the game; expose performance limits.
+- [ ] **Farm challenge progression:** unlock more advanced machines through exploration and crafting rather than granting everything immediately.
+
+### Adventure, quests and replayability
+
+- [ ] **Optional quest board:** villager requests, delivery tasks, rescue missions, hunting contracts and exploration goals with rewards.
+- [ ] **Challenge structures:** parkour towers, combat arenas, puzzle vaults, timed chambers and treasure dungeons with multiple difficulty levels.
+- [ ] **Puzzle mechanics:** keys, color/shape matching, pressure-plate sequences, movable blocks, light reflection or signal-routing rooms.
+- [ ] **Boss preparation clues:** journals and structure hints teach boss weaknesses and mechanics without requiring external guides.
+- [ ] **Repeatable expeditions:** rare structure resets or rotating challenge rooms, while keeping unique world loot and progression fair.
+- [ ] **Achievement rewards:** cosmetic titles, banners, skins/patterns, trophies and journal entries rather than pay-to-win advantages.
+- [ ] **Custom challenge worlds:** hardcore-style rules, peaceful exploration, limited-resource runs, sky-island starts and other optional presets.
+- [ ] **Endgame projects:** build a portal hub, restore a ruined settlement, complete a museum, map every biome or construct a large automated base.
+
+### Audio, visuals and immersion
+
+- [ ] **Biome soundscapes:** distinct forest, desert, cave, ocean, Nether and End ambience with distance-aware audio.
+- [ ] **Reactive music:** original ambient themes that change gently with exploration, danger, caves and boss phases.
+- [ ] **Weather visuals:** clouds, rain splash, snow particles, fog and lightning with adjustable effects for low-end devices.
+- [ ] **Block feedback:** different mining sounds, particles, footstep sounds and hit feedback for material types.
+- [ ] **Readable effects:** clear damage direction, poison/fire/freeze warnings, boss attack telegraphs and underwater breath indicators.
+- [ ] **Optional visual settings:** reduced particles, reduced camera shake, simple water, lower shadows, capped entity animations and render-distance presets.
+- [ ] **Photo/replay tools:** screenshot mode, camera hide toggle and a simple in-game camera for sharing builds without adding online services.
+
+### Post-launch expansion map (after 4.0 / 1.0)
+
+| Version | Expansion theme | Possible content |
+|---|---|---|
+| **4.1** | Skylands and aerial exploration | Floating islands, cloud ruins, gliders, wind currents, sky creatures and rare aerial resources. |
+| **4.2** | Deep ocean and abyss | Vast trenches, pressure-themed exploration, underwater ruins, new aquatic creatures, rare materials and an optional ocean boss. |
+| **4.3** | Frontier and settlement building | Expandable villages, player outposts, NPC roles, trade routes, settlement defense and town decoration. |
+| **4.4** | Engineering and automation | Expanded machines, logic components, advanced transport, elevators, item networks and large-scale farms. |
+| **4.5** | Adventure and challenge update | New challenge dungeons, puzzle vaults, optional bosses, quest chains, rare relic collections and replayable expeditions. |
+| **4.x** | Ongoing world updates | More biomes, creatures, structures, building sets, accessibility improvements, performance work and community-requested features. |
+
+## Feature design rules
+
+- A new item must have a reason to exist: a recipe, use, upgrade, trade, collection role or meaningful world interaction.
+- A new mob must have a spawn habitat, AI behavior, drops, combat/avoidance rules and performance limits.
+- A new structure must generate naturally, be enterable, contain meaningful gameplay/loot and work across saved worlds.
+- A new dimension must have complete travel, terrain, resources, creatures, structures, progression and a way home.
+- A new automation block must work with other blocks, persist through save/load and have safeguards against infinite loops.
+- Optional realism systems (seasons, temperature, spoilage) must be configurable and must not turn ordinary play into tedious chores.
+- Keep the game single-player focused; no split-screen multiplayer.
+- Prefer original Blockbound art, code, names and sound rather than copying proprietary Minecraft assets.
