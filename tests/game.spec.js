@@ -42,6 +42,30 @@ test('creative mode creates a playable world and HUD', async ({ page }) => {
   expect(pageErrors, 'uncaught JavaScript errors while creating Creative world').toEqual([]);
 });
 
+test('river channels have water and sandy banks', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/?test=1');
+  await expect(page.locator('#bootStatus')).toHaveText('READY', { timeout: 60_000 });
+
+  const terrain = await page.evaluate(() => {
+    const api = window.__blockboundTest;
+    return {
+      isRiver: api.riverAt(-2, 4),
+      riverSurface: api.surfaceBlockAt(-2, 4),
+      riverWater: api.blockAt(-2, api.terrainHeight(-2, 4), 4),
+      bankSurface: api.surfaceBlockAt(-1, 4)
+    };
+  });
+
+  expect(terrain.isRiver).toBe(true);
+  expect(terrain.riverSurface).toBe('sand');
+  expect(terrain.riverWater).toBe('water');
+  expect(terrain.bankSurface).toBe('sand');
+  expect(pageErrors, 'uncaught JavaScript errors during river generation').toEqual([]);
+});
+
 test('aquatic creatures spawn only inside real ocean water columns', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
