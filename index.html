@@ -2882,7 +2882,7 @@ createCreature=function(type,x,z,arena=null){
  c.speed=type==="turtle"?.55:type==="pufferfish"?.38:type==="squid"?.85:type==="dolphin"?1.8:1.05;
  c.health=type==="pufferfish"?5:type==="dolphin"?8:4;
  const mat=creatureMaterials[type]||creatureMaterials.fish;
- c.group.traverse(obj=>{if(obj.isMesh)obj.material=mat;});
+ c.group.traverse(obj=>{if(obj.isMesh&&obj.material!==creatureMaterials.eye)obj.material=mat;});
  if(type==="salmon")part(c.group,mat,0,.55,-.43,.42,.1,.12);
  if(type==="tropicalFish"){
   part(c.group,new THREE.MeshStandardMaterial({color:0xf4d64b}),0,.55,-.44,.12,.38,.1);
