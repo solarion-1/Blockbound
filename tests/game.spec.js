@@ -41,3 +41,34 @@ test('creative mode creates a playable world and HUD', async ({ page }) => {
   await expect(page.locator('#screen')).toHaveClass(/hidden/);
   expect(pageErrors, 'uncaught JavaScript errors while creating Creative world').toEqual([]);
 });
+
+test('aquatic creatures spawn only inside real ocean water columns', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/?test=1');
+  await expect(page.locator('#bootStatus')).toHaveText('READY', { timeout: 60_000 });
+
+  const result = await page.evaluate(() => {
+    const api = window.__blockboundTest;
+    const creatures = api.aquaticCreatures();
+    return {
+      creatures,
+      checks: creatures.map(c => ({
+        type: c.type,
+        biome: api.biomeAt(c.x, c.z),
+        water: api.blockAt(Math.floor(c.x), Math.floor(c.y), Math.floor(c.z)),
+        column: api.aquaticColumn(c.x, c.z)
+      }))
+    };
+  });
+
+  expect(result.creatures.length).toBeGreaterThanOrEqual(6);
+  for (const check of result.checks) {
+    expect(check.biome).toBe('Ocean');
+    expect(check.water).toBe('water');
+    expect(check.column).not.toBeNull();
+    expect(check.column.max - check.column.min).toBeGreaterThanOrEqual(2);
+  }
+  expect(pageErrors, 'uncaught JavaScript errors during aquatic spawning').toEqual([]);
+});
