@@ -612,14 +612,7 @@ generateStructures();
 // --------------------------------------------
 // WATER
 // --------------------------------------------
-
-const water=new THREE.Mesh(
- new THREE.PlaneGeometry(9,64),
- new THREE.MeshStandardMaterial({color:0x369ac5,transparent:true,opacity:.78,roughness:.25})
-);
-water.rotation.x=-Math.PI/2;
-water.position.set(27.5,4,0);
-scene.add(water);
+// Water is rendered from the actual water blocks in rebuildWorld().
 
 // --------------------------------------------
 // RENDER WORLD
@@ -644,7 +637,7 @@ function rebuildWorld(){
  // Minecraft-like voxel water: flat block levels, translucent top and exposed sides.
  for(const b of world.values()){
   if(b.type!=="water"){groups[b.type].push(b);continue;}
-  const x=b.x,y=b.y,z=b.z,top=y+.42,bottom=y-.5;
+  const x=b.x,y=b.y,z=b.z,top=y+.5,bottom=y-.5;
   const waterAt=(dx,dy,dz)=>getBlock(x+dx,y+dy,z+dz)?.type==="water";
   if(!waterAt(0,1,0))addWaterFace([[x-.5,top,z-.5],[x+.5,top,z-.5],[x+.5,top,z+.5],[x-.5,top,z+.5]]);
   if(!waterAt(0,0,-1))addWaterFace([[x-.5,bottom,z-.5],[x+.5,bottom,z-.5],[x+.5,top,z-.5],[x-.5,top,z-.5]]);
@@ -658,10 +651,10 @@ function rebuildWorld(){
   geometry.setAttribute("uv",new THREE.Float32BufferAttribute(waterUVs,2));
   geometry.setIndex(waterIndices);geometry.computeVertexNormals();
   const waterMaterial=new THREE.ShaderMaterial({
-   transparent:true,depthWrite:false,side:THREE.DoubleSide,
+   transparent:true,opacity:.9,depthWrite:true,side:THREE.DoubleSide,
    uniforms:{uTime:{value:0}},
    vertexShader:`varying vec2 vUv; varying vec3 vWorld; void main(){vUv=uv;vec4 world=modelMatrix*vec4(position,1.0);vWorld=world.xyz;gl_Position=projectionMatrix*viewMatrix*world;}`,
-   fragmentShader:`uniform float uTime;varying vec2 vUv;varying vec3 vWorld;void main(){float a=sin((vWorld.x+vWorld.z)*2.4+uTime*1.35);float b=sin((vWorld.x-vWorld.z)*3.1-uTime*.9);float ripple=(a+b)*.025;float shimmer=smoothstep(.88,1.0,sin(vUv.x*18.0+uTime*1.8)*sin(vUv.y*14.0-uTime*1.4));vec3 deep=vec3(.035,.29,.52);vec3 light=vec3(.10,.52,.72);vec3 col=mix(deep,light,.48+ripple+shimmer*.12);gl_FragColor=vec4(col,.67);}`
+   fragmentShader:`uniform float uTime;varying vec2 vUv;varying vec3 vWorld;void main(){float wave=sin((vWorld.x+vWorld.z)*1.8+uTime*1.1)*.035+cos((vWorld.x-vWorld.z)*2.2-uTime*.8)*.025;float glint=pow(max(0.0,sin(vWorld.x*.75+vWorld.z*.55+uTime*1.4)),18.0)*.18;vec3 deep=vec3(.018,.19,.34);vec3 bright=vec3(.055,.43,.63);vec3 color=mix(deep,bright,clamp(.48+wave+glint,0.0,1.0));gl_FragColor=vec4(color,.9);}`
   });
   const waterMesh=new THREE.Mesh(geometry,waterMaterial);
   waterMesh.userData.isAnimatedWater=true;
@@ -2821,6 +2814,7 @@ buildDimensionLandmarks=function(name){
 
 // ============================================
 // BLOCKBOUND 2.4 — SWIMMING & AQUATIC CREATURES
+// Aquatic creatures can only spawn and swim in real water columns.
 // ============================================
 inventory.inkSac=inventory.inkSac||0;
 itemTypes.inkSac={name:"Ink Sac",emoji:"🖋️"};
@@ -2842,44 +2836,90 @@ updatePlayer=function(delta){
   if(player.velocityY<0)player.velocityY=Math.max(player.velocityY,-1.5);
  }else oldWaterMovement(delta);
 };
-creatureMaterials.fish=new THREE.MeshStandardMaterial({color:0xe2a64b,roughness:.45});
-creatureMaterials.salmon=new THREE.MeshStandardMaterial({color:0xe47d68,roughness:.45});
-creatureMaterials.tropicalFish=new THREE.MeshStandardMaterial({color:0x32c6c0,roughness:.4});
-creatureMaterials.pufferfish=new THREE.MeshStandardMaterial({color:0xe4c94d,roughness:.5});
-creatureMaterials.squid=new THREE.MeshStandardMaterial({color:0x795b9a,roughness:.5});
-const aquaticTypes=new Set(["fish","salmon","tropicalFish","pufferfish","squid"]);
+creatureMaterials.fish=new THREE.MeshStandardMaterial({color:0xe2a64b,roughness:.42});
+creatureMaterials.salmon=new THREE.MeshStandardMaterial({color:0xe47d68,roughness:.42});
+creatureMaterials.tropicalFish=new THREE.MeshStandardMaterial({color:0x32c6c0,roughness:.38});
+creatureMaterials.pufferfish=new THREE.MeshStandardMaterial({color:0xe4c94d,roughness:.48});
+creatureMaterials.squid=new THREE.MeshStandardMaterial({color:0x795b9a,roughness:.48});
+creatureMaterials.dolphin=new THREE.MeshStandardMaterial({color:0x879eae,roughness:.4});
+creatureMaterials.turtle=new THREE.MeshStandardMaterial({color:0x5b9b62,roughness:.65});
+creatureMaterials.jellyfish=new THREE.MeshStandardMaterial({color:0xe69acb,transparent:true,opacity:.78,roughness:.25});
+const aquaticTypes=new Set(["fish","salmon","tropicalFish","pufferfish","squid","dolphin","turtle","jellyfish"]);
+function getAquaticColumn(x,z){
+ const bx=Math.floor(x),bz=Math.floor(z);
+ if(getBiome(bx,bz)!=="Ocean")return null;
+ const levels=[];
+ for(let y=-2;y<=10;y++)if(getBlock(bx,y,bz)?.type==="water")levels.push(y);
+ if(levels.length<2)return null;
+ let min=levels[0],max=levels[0],bestMin=min,bestMax=max,bestSize=1;
+ for(let i=1;i<levels.length;i++){
+  if(levels[i]===max+1)max=levels[i];
+  else{if(max-min+1>bestSize){bestMin=min;bestMax=max;bestSize=max-min+1;}min=max=levels[i];}
+ }
+ if(max-min+1>bestSize){bestMin=min;bestMax=max;}
+ return {min:bestMin,max:bestMax};
+}
+function findAquaticSpawn(x,z){
+ for(let radius=0;radius<=8;radius++){
+  for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))!==radius)continue;
+   const sx=x+dx,sz=z+dz;
+   const column=getAquaticColumn(sx,sz);
+   if(column&&column.max-column.min>=2)return {x:sx+.15,z:sz+.15,column};
+  }
+ }
+ return null;
+}
 const oldCreateAquatic=createCreature;
 createCreature=function(type,x,z,arena=null){
+ if(!aquaticTypes.has(type))return oldCreateAquatic(type,x,z,arena);
+ const spawn=findAquaticSpawn(Math.floor(x),Math.floor(z));
+ if(!spawn)return;
  const before=creatures.length;
- oldCreateAquatic(type==="salmon"||type==="tropicalFish"||type==="pufferfish"||type==="squid"?"fish":type,x,z,arena);
+ oldCreateAquatic("fish",spawn.x,spawn.z,arena);
  const c=creatures[before];if(!c)return;
- if(aquaticTypes.has(type)){
-  c.type=type;c.aquatic=true;c.speed=type==="squid"?1.05:type==="pufferfish"?.45:1.15;c.health=type==="pufferfish"?5:4;if(c.nameTag){c.group.remove(c.nameTag);c.nameTag=createCreatureNameTag(type);c.group.add(c.nameTag);}
-  const mat=creatureMaterials[type];
-  c.group.traverse(obj=>{if(obj.isMesh&&obj.material!==creatureMaterials.eye)obj.material=mat;});
-  if(type==="salmon")part(c.group,mat,0,.55,-.43,.42,.1,.12);
-  if(type==="tropicalFish"){
-   part(c.group,new THREE.MeshStandardMaterial({color:0xf4d64b}),0,.55,-.44,.12,.38,.1);
-   part(c.group,new THREE.MeshStandardMaterial({color:0xe65b91}),0,.55,.42,.2,.35,.12);
-  }
-  if(type==="pufferfish")for(let i=0;i<8;i++){const a=i*Math.PI/4;part(c.group,mat,Math.cos(a)*.47,.55+Math.sin(a)*.32,0,.14,.14,.14);}
-  if(type==="squid"){for(let i=0;i<6;i++){const a=i*Math.PI/3;part(c.group,mat,Math.cos(a)*.24,.15,Math.sin(a)*.24,.1,.65,.1);}c.group.scale.setScalar(1.35);}
-  c.group.position.y=1.35+Math.random()*1.5;c.wanderTimer=0;c.direction=Math.random()*Math.PI*2;
+ c.type=type;c.aquatic=true;
+ c.speed=type==="turtle"?.55:type==="pufferfish"?.38:type==="squid"?.85:type==="dolphin"?1.8:1.05;
+ c.health=type==="pufferfish"?5:type==="dolphin"?8:4;
+ const mat=creatureMaterials[type]||creatureMaterials.fish;
+ c.group.traverse(obj=>{if(obj.isMesh)obj.material=mat;});
+ if(type==="salmon")part(c.group,mat,0,.55,-.43,.42,.1,.12);
+ if(type==="tropicalFish"){
+  part(c.group,new THREE.MeshStandardMaterial({color:0xf4d64b}),0,.55,-.44,.12,.38,.1);
+  part(c.group,new THREE.MeshStandardMaterial({color:0xe65b91}),0,.55,.42,.2,.35,.12);
  }
+ if(type==="pufferfish")for(let k=0;k<8;k++){const a=k*Math.PI/4;part(c.group,mat,Math.cos(a)*.47,.55+Math.sin(a)*.32,0,.14,.14,.14);}
+ if(type==="squid") {for(let k=0;k<6;k++){const a=k*Math.PI/3;part(c.group,mat,Math.cos(a)*.24,.15,Math.sin(a)*.24,.1,.65,.1);}c.group.scale.setScalar(1.35);}
+ if(type==="dolphin"){c.group.scale.setScalar(1.25);part(c.group,mat,0,.9,0,.12,.3,.32);}
+ if(type==="turtle"){c.group.scale.setScalar(.9);part(c.group,new THREE.MeshStandardMaterial({color:0x47734b}),0,.82,0,.78,.28,.8);for(const k of [-1,1])part(c.group,mat,k*.43,.38,.25,.22,.18,.3);}
+ if(type==="jellyfish"){c.group.scale.setScalar(.85);part(c.group,mat,0,.18,0,.12,.65,.12);for(let k=0;k<5;k++){const a=k*Math.PI*2/5;part(c.group,mat,Math.cos(a)*.3,-.18,Math.sin(a)*.3,.07,.65,.07);}}
+ const col=getAquaticColumn(spawn.x,spawn.z);
+ c.group.position.y=col.min+1.15+Math.random()*Math.max(0,col.max-col.min-1.4);
+ c.wanderTimer=0;c.direction=Math.random()*Math.PI*2;
+ if(c.nameTag){c.group.remove(c.nameTag);c.nameTag=createCreatureNameTag(type);c.nameTag.visible=false;c.group.add(c.nameTag);}
 };
 const oldAquaticUpdate=updateCreatures;
 updateCreatures=function(delta){
  oldAquaticUpdate(delta);
  for(const c of creatures){
   if(!c.alive||!c.aquatic)continue;
-  const g=c.group;c.wanderTimer=(c.wanderTimer||0)-delta;
+  const g=c.group,col=getAquaticColumn(g.position.x,g.position.z);
+  if(!col){
+   const safe=findAquaticSpawn(Math.round(g.position.x),Math.round(g.position.z))||findAquaticSpawn(200,0);
+   if(safe){g.position.x=safe.x;g.position.z=safe.z;g.position.y=safe.column.min+1.3;}
+   continue;
+  }
+  c.wanderTimer=(c.wanderTimer||0)-delta;
   if(c.wanderTimer<=0){c.wanderTimer=1.5+Math.random()*3;c.direction=Math.random()*Math.PI*2;}
   const step=(c.speed||1)*delta;
   const nx=g.position.x+Math.sin(c.direction)*step,nz=g.position.z+Math.cos(c.direction)*step;
-  if(!creatureCollidesAt(nx,g.position.y,nz)){g.position.x=nx;g.position.z=nz;}
-  g.position.y=THREE.MathUtils.clamp(g.position.y+Math.sin(performance.now()*.0015+g.position.x)*.35*delta,.9,4.8);
+  const nextCol=getAquaticColumn(nx,nz);
+  if(nextCol&&nextCol.max-nextCol.min>=2){g.position.x=nx;g.position.z=nz;}
+  const activeCol=getAquaticColumn(g.position.x,g.position.z)||col;
+  const bob=Math.sin(performance.now()*.0015+g.position.x)*.18;
+  g.position.y=THREE.MathUtils.clamp(g.position.y+bob*delta,activeCol.min+1.05,activeCol.max+.15);
   g.rotation.y=c.direction;
-  if(c.nameTag)c.nameTag.visible=Math.hypot(player.x-g.position.x,player.z-g.position.z)<=7;
+  if(c.nameTag)c.nameTag.visible=Math.hypot(player.x-g.position.x,player.z-g.position.z)<=7&&Math.abs(player.y-g.position.y)<5;
  }
 };
 const oldAquaticDefeat=defeatCreature;
@@ -2887,33 +2927,41 @@ defeatCreature=function(c){
  if(c&&c.alive&&c.aquatic){
   c.alive=false;scene.remove(c.group);
   if(c.type==="squid")addItem("inkSac",1);
-  else addItem("rawMeat",c.type==="tropicalFish"||c.type==="pufferfish"?1:2);
+  else if(c.type==="turtle")addItem("leather",1);
+  else if(c.type==="dolphin")addItem("rawFish",2);
+  else addItem("rawFish",c.type==="pufferfish"||c.type==="jellyfish"?1:2);
   showMessage(c.type+" dropped aquatic loot!");return;
  }
  oldAquaticDefeat(c);
 };
-// Move the original fish out of the starting area and stock the ocean with variety.
-for(const c of creatures.filter(c=>c.type==="fish")){
- scene.remove(c.group);const i=creatures.indexOf(c);if(i>=0)creatures.splice(i,1);
+// Remove every legacy fish/sea monster that was placed at arbitrary dry coordinates.
+for(let i=creatures.length-1;i>=0;i--){
+ const c=creatures[i];
+ if(["fish","drowned","guardian"].includes(c.type)){scene.remove(c.group);creatures.splice(i,1);}
 }
+// Load a real ocean chunk first, then place all aquatic life inside verified water columns.
+ensureChunksAround(200,0,1);
 for(const [type,x,z] of [
- ["fish",258,0],["salmon",260,3],["salmon",255,-4],
- ["tropicalFish",262,-2],["tropicalFish",256,6],
- ["pufferfish",264,4],["squid",268,-3]
+ ["fish",200,0],["fish",202,2],["salmon",204,-2],["salmon",206,3],
+ ["tropicalFish",208,-3],["tropicalFish",210,2],["pufferfish",212,-1],
+ ["squid",214,3],["dolphin",201,5],["turtle",207,5],["jellyfish",211,5]
 ])createCreature(type,x,z);
 mobRoster.push(
- {type:"fish",role:"Passive",biome:"Rivers / Oceans",drop:"Raw fish"},
- {type:"salmon",role:"Passive",biome:"Cold oceans / Rivers",drop:"Raw salmon"},
+ {type:"fish",role:"Passive",biome:"Oceans",drop:"Raw fish"},
+ {type:"salmon",role:"Passive",biome:"Oceans / Rivers",drop:"Raw salmon"},
  {type:"tropicalFish",role:"Passive",biome:"Warm oceans",drop:"Tropical fish"},
  {type:"pufferfish",role:"Passive",biome:"Warm oceans",drop:"Pufferfish"},
- {type:"squid",role:"Passive",biome:"Oceans / Rivers",drop:"Ink sac"}
+ {type:"squid",role:"Passive",biome:"Oceans",drop:"Ink sac"},
+ {type:"dolphin",role:"Passive",biome:"Oceans",drop:"Raw fish"},
+ {type:"turtle",role:"Passive",biome:"Warm oceans",drop:"Scutes / leather"},
+ {type:"jellyfish",role:"Passive",biome:"Oceans",drop:"Raw fish"}
 );
 renderMobRoster();
 
 
 // ============================================
 // BLOCKBOUND 2.5 — CORAL REEFS & UNDERWATER PLANTS
-// Deterministic ocean-floor features are generated with each new chunk.
+// Decorations are visual-only; the water volume remains intact.
 // ============================================
 Object.assign(blockTypes,{
  coralBlock:{name:"Coral",emoji:"🪸",color:0xe8799a},
@@ -2921,27 +2969,33 @@ Object.assign(blockTypes,{
  seagrass:{name:"Seagrass",emoji:"🌿",color:0x4ca66b},
  kelp:{name:"Kelp",emoji:"🌱",color:0x347b52}
 });
+const underwaterDecorations=[];
 const previousGenerateChunk25=generateChunk;
 generateChunk=function(chunkX,chunkZ){
  previousGenerateChunk25(chunkX,chunkZ);
  const sx=chunkX*CHUNK_SIZE,sz=chunkZ*CHUNK_SIZE;
- for(let x=sx;x<sx+CHUNK_SIZE;x++){
-  for(let z=sz;z<sz+CHUNK_SIZE;z++){
-   if(getBiome(x,z)!=="Ocean")continue;
-   const n=hashNoise(x,7,z);
-   if(n>.89){
-    // Reef clusters sit on the sandy seabed beneath the water column.
-    const reefColor=n>.965?0xe9a1c0:n>.93?0xe5a34e:0x8e78cf;
-    const reefType="coralBlock";
-    addBlock(reefType,x,0,z);
-    if(hashNoise(x,3,z)>.45)addBlock("coralFan",x,1,z);
-    if(hashNoise(x,5,z)>.62)addBlock("coralBlock",x+1,0,z);
-   }else if(n>.79){
-    addBlock("seagrass",x,1,z);
-   }else if(n>.72){
-    const height=2+Math.floor(hashNoise(x,11,z)*3);
-    for(let y=1;y<=height;y++)addBlock("kelp",x,y,z);
-   }
+ const coralMat=new THREE.MeshStandardMaterial({color:0xe8799a,roughness:.8});
+ const fanMat=new THREE.MeshStandardMaterial({color:0xf1a2bd,roughness:.8});
+ const grassMat=new THREE.MeshStandardMaterial({color:0x4ca66b,roughness:.9});
+ const kelpMat=new THREE.MeshStandardMaterial({color:0x347b52,roughness:.9});
+ for(let x=sx;x<sx+CHUNK_SIZE;x++)for(let z=sz;z<sz+CHUNK_SIZE;z++){
+  if(getBiome(x,z)!=="Ocean"||!getBlock(x,1,z)||getBlock(x,1,z).type!=="water")continue;
+  const n=hashNoise(x,7,z);
+  if(n>.88){
+   const g=new THREE.Group();g.position.set(x,.5,z);
+   part(g,coralMat,0,.18,0,.28,.42,.28);
+   part(g,coralMat,.22,.28,.08,.2,.55,.2);
+   if(hashNoise(x,3,z)>.45)part(g,fanMat,-.2,.35,-.12,.16,.5,.16);
+   scene.add(g);underwaterDecorations.push(g);
+  }else if(n>.78){
+   const g=new THREE.Group();g.position.set(x,.5,z);
+   for(let k=0;k<3;k++){const a=k*2.1;part(g,grassMat,Math.cos(a)*.12,.28,Math.sin(a)*.12,.08,.58,.08);}
+   scene.add(g);underwaterDecorations.push(g);
+  }else if(n>.71){
+   const g=new THREE.Group();g.position.set(x,.5,z);
+   const h=2+Math.floor(hashNoise(x,11,z)*3);
+   for(let k=0;k<h;k++)part(g,kelpMat,0,.35+k*.55,0,.1,.7,.1);
+   scene.add(g);underwaterDecorations.push(g);
   }
  }
 };
