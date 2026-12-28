@@ -2941,6 +2941,7 @@ for(let i=creatures.length-1;i>=0;i--){
 }
 // Load a real ocean chunk first, then place all aquatic life inside verified water columns.
 ensureChunksAround(200,0,1);
+rebuildWorld(); // Render the newly generated ocean before aquatic creatures are added.
 for(const [type,x,z] of [
  ["fish",200,0],["fish",202,2],["salmon",204,-2],["salmon",206,3],
  ["tropicalFish",208,-3],["tropicalFish",210,2],["pufferfish",212,-1],
